@@ -1,0 +1,19 @@
+# Netlify local link state (never commit)
+.netlify/
+
+# OS & Python cache
+.DS_Store
+Thumbs.db
+desktop.ini
+__pycache__/
+*.py[cod]
+*.backup.json
+
+# Generated archives, deploy copies & offline single-file HTML outputs
+travel-agent-suite.zip
+v2-preview/changbaishan-v2-deploy/
+v2-preview/changbaishan-v2/*-offline.html
+
+# Marketing exports (large MP4 videos / PNGs) & unrelated workspace files
+xhs-post/
+Nano_Banana_3_*.html

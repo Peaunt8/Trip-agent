@@ -1,0 +1,11 @@
+{
+  "name": "travel-agent-suite",
+  "displayName": "Travel Agent Suite · 多 Skill 旅游规划引擎",
+  "description": "Modular multi-skill travel planning and magazine-grade H5 shipping agent: separates intelligence verification, itinerary planning, stay/food curation, visual asset pipelines, pure H5 rendering, and automated QA/offline shipping via a shared trip.json contract.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "帮我规划一个 5 天 4 晚冬季雪山小团行程，并做成手机可交互 H5",
+    "查一下长白山到延吉有哪些下午高铁，并推荐 3 家 1500 以下高分温泉酒店",
+    "把现有 trip.json 渲染成杂志级手机 H5，打包单文件离线版并做交付前质检"
+  ]
+}

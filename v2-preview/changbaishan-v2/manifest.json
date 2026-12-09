@@ -1,0 +1,9 @@
+{
+  "name": "长白山跨年",
+  "short_name": "长白山跨年",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#EDF2F4",
+  "theme_color": "#0A2830",
+  "icons": []
+}

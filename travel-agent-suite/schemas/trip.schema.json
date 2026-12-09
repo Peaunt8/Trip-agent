@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://travel-agent-suite.local/schemas/trip.schema.json",
+  "title": "Travel Agent Suite Shared Trip Data Contract",
+  "description": "Single Source of Truth shared across all 7 travel skills. Each top-level block has one clear owner skill.",
+  "type": "object",
+  "required": ["meta", "places", "days"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "description": "Owner: travel-orchestrator",
+      "required": ["tripId", "title", "theme", "teamSize"],
+      "properties": {
+        "tripId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "edition": { "type": "string", "description": "Editorial masthead e.g. WINTER EDITION · 2027" },
+        "kicker": { "type": "string" },
+        "title": { "type": "string" },
+        "sub": { "type": "string" },
+        "weatherTag": { "type": "string", "description": "Static fallback e.g. 零下 22°C · 雪原冬行" },
+        "weatherGeo": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "[lng, lat] for keyless Open-Meteo live weather & wind advisory" },
+        "pills": { "type": "array", "items": { "type": "string" } },
+        "heroFootLeft": { "type": "string", "description": "Left footer caption on editorial hero" },
+        "publicUrl": { "type": "string", "description": "Optional canonical public URL used as base for #sync= links when opened from file://" },
+        "theme": { "type": "string", "enum": ["snow", "coast", "forest", "desert", "slate"] },
+        "region": { "type": "string", "enum": ["cn", "intl"], "default": "cn", "description": "cn = Amap tiles + Amap/Baidu nav (GCJ-02); intl = Carto/OSM tiles + Google/Apple Maps nav (WGS-84)" },
+        "currency": { "type": "string", "default": "¥", "description": "Display currency symbol/code e.g. ¥, JPY, EUR, USD" },
+        "timezone": { "type": "string", "default": "Asia/Shanghai", "description": "IANA timezone e.g. Asia/Shanghai, Asia/Tokyo" },
+        "teamSize": { "type": "integer", "minimum": 1 },
+        "budgetTier": { "type": "string", "enum": ["budget", "comfort", "luxury"] },
+        "dates": { "type": "array", "items": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" } },
+        "snapshotDate": { "type": "string", "description": "YYYY-MM-DD when intel/prices were verified" }
+      }
+    },
+    "media": {
+      "type": "object",
+      "description": "Owner: travel-visual-assets",
+      "properties": {
+        "heroImage": { "type": "string", "description": "Relative path e.g. images/hero.jpg" },
+        "heroFocus": { "type": "string", "default": "center 40%" }
+      }
+    },
+    "cities": {
+      "type": "array",
+      "description": "Owner: travel-itinerary-planner (overview pins on map all-days view)",
+      "items": {
+        "type": "object",
+        "required": ["name", "lng", "lat"],
+        "properties": {
+          "name": { "type": "string" },
+          "lng": { "type": "number" },
+          "lat": { "type": "number" },
+          "down": { "type": "boolean" },
+          "note": { "type": "string" },
+          "kw": { "type": "string" }
+        }
+      }
+    },
+    "places": {
+      "type": "array",
+      "description": "Owner: travel-itinerary-planner (scenic/transit) & travel-stay-food-curator (stay/food + navKeyword)",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "cat", "navKeyword"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "cat": { "type": "string", "enum": ["start", "plane", "train", "car", "stay", "food", "scenic", "fun", "pier"] },
+          "geo": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "GCJ-02 [lng, lat]" },
+          "geoPrecision": { "type": "string", "enum": ["exact", "approx"], "default": "approx" },
+          "zoom": { "type": "integer", "minimum": 9, "maximum": 16 },
+          "addr": { "type": "string" },
+          "navKeyword": { "type": "string", "description": "Mandatory clean search phrase for Amap/Baidu" },
+          "dur": { "type": "string", "description": "Duration/transit time ONLY" },
+          "price": { "type": "string", "description": "Ticket or room rate ONLY" },
+          "cost": { "type": "string", "description": "Per-person dining/spend estimate ONLY" },
+          "book": { "type": "string", "description": "Booking window or policy" },
+          "tip": { "type": "string", "description": "Group logistics tip" },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["src"],
+              "properties": {
+                "src": { "type": "string" },
+                "label": { "type": "string" },
+                "isReference": { "type": "boolean", "default": true }
+              }
+            }
+          }
+        }
+      }
+    },
+    "days": {
+      "type": "array",
+      "description": "Owner: travel-itinerary-planner",
+      "items": {
+        "type": "object",
+        "required": ["num", "date", "items"],
+        "properties": {
+          "num": { "type": "string" },
+          "date": { "type": "string" },
+          "mainLabel": { "type": "string" },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["time", "title"],
+              "properties": {
+                "time": { "type": "string" },
+                "title": { "type": "string" },
+                "placeId": { "type": "string" },
+                "note": { "type": "string" },
+                "warn": { "type": "boolean" },
+                "choiceGroup": { "type": "string" },
+                "choiceLabel": { "type": "string" },
+                "hideAddr": { "type": "boolean" },
+                "hideFacts": { "type": "boolean" },
+                "photos": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          },
+          "altPlan": {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string" },
+              "items": { "type": "array", "items": { "type": "object" } }
+            }
+          }
+        }
+      }
+    },
+    "tickets": {
+      "type": "object",
+      "description": "Owner: travel-intel-research (trains/tickets) & travel-stay-food-curator (hotel picks)",
+      "properties": {
+        "secs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["h", "rows"],
+            "properties": {
+              "h": { "type": "string" },
+              "lead": { "type": "string" },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "t", "title", "text"],
+                  "properties": {
+                    "id": { "type": "string" },
+                    "deadline": { "type": "string", "description": "ISO 8601 timestamp for countdown & .ics" },
+                    "total": { "type": "integer", "minimum": 1 },
+                    "pick": { "type": "boolean" },
+                    "t": { "type": "string" },
+                    "title": { "type": "string" },
+                    "tags": { "type": "array", "items": { "type": "string" } },
+                    "photoBadge": { "type": "string" },
+                    "photos": { "type": "array", "items": { "type": "object" } },
+                    "mapKw": { "type": "string" },
+                    "icsDesc": { "type": "string" },
+                    "text": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "alert": { "type": "string" }
+      }
+    },
+    "compare": {
+      "type": "object",
+      "description": "Owner: travel-stay-food-curator (horizontal decision comparison card)",
+      "properties": {
+        "afterDay": { "type": "integer", "minimum": 0 },
+        "title": { "type": "string" },
+        "hint": { "type": "string" },
+        "tip": { "type": "string" },
+        "rows": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "nearbyTitle": { "type": "string" },
+    "nearby": {
+      "type": "array",
+      "description": "Owner: travel-itinerary-planner (fallback carousel cards)"
+    },
+    "routeOverview": {
+      "type": "object",
+      "description": "Owner: travel-itinerary-planner (collapsible route summary with optional SVG & legs)",
+      "properties": {
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "svg": { "type": "string" },
+        "legs": { "type": "array", "items": { "type": "object" } },
+        "note": { "type": "string" }
+      }
+    },
+    "gear": {
+      "type": "object",
+      "description": "Owner: travel-itinerary-planner (per-person personal vs group shared checklists)",
+      "properties": {
+        "presetOwners": { "type": "array", "items": { "type": "string" } },
+        "secs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["h", "rows"],
+            "properties": {
+              "h": { "type": "string" },
+              "lead": { "type": "string" },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "cat", "t", "text"],
+                  "properties": {
+                    "id": { "type": "string" },
+                    "cat": { "type": "string", "enum": ["personal", "shared"] },
+                    "t": { "type": "string" },
+                    "text": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "alert": { "type": "string" }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "description": "Owner: travel-intel-research (credibility-audited sources with ad-downgrade)",
+      "items": {
+        "type": "object",
+        "required": ["title", "author", "level", "levelText", "why"],
+        "properties": {
+          "title": { "type": "string" },
+          "author": { "type": "string" },
+          "date": { "type": "string" },
+          "stat": { "type": "string" },
+          "level": { "type": "string", "enum": ["hi", "mid", "low"] },
+          "levelText": { "type": "string" },
+          "link": { "type": "string" },
+          "why": { "type": "string" }
+        }
+      }
+    }
+  }
+}

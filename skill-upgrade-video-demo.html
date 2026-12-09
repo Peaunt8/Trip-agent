@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Travel H5 Builder Skill · 产品升级规划视频演示</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+    background:#071217;color:#EBF3F5;
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:16px;
+  }
+  .shell{
+    width:100%;max-width:1120px;display:flex;flex-direction:column;gap:12px;
+  }
+  .topbar{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+    padding:0 4px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-dot{width:10px;height:10px;border-radius:50%;background:#E0A63E;box-shadow:0 0 12px rgba(224,166,62,.8);}
+  .brand h1{font-size:15px;font-weight:600;letter-spacing:.4px;color:#F2F8FA;}
+  .brand span{font-size:12px;color:#89A6AE;background:rgba(27,163,180,.14);border:1px solid rgba(27,163,180,.28);padding:2px 8px;border-radius:999px;}
+  .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;
+    height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.06);color:#EBF3F5;font-size:12px;font-weight:500;
+    cursor:pointer;transition:all .18s ease;white-space:nowrap;
+  }
+  .btn:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.26);}
+  .btn.active{background:rgba(27,163,180,.24);border-color:#1BA3B4;color:#A8F0F8;}
+  .btn.gold{background:linear-gradient(135deg,#C8932F,#E0A63E);border-color:transparent;color:#08181D;font-weight:600;}
+  .btn.gold:hover{filter:brightness(1.08);}
+  .btn.recording{background:#EF5B5B;border-color:#EF5B5B;color:#fff;animation:pulse 1.2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.72;}}
+
+  .stage-wrap{
+    position:relative;width:100%;aspect-ratio:16/9;
+    background:#06161B;border-radius:14px;overflow:hidden;
+    border:1px solid rgba(168,240,248,.14);
+    box-shadow:0 24px 64px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.04) inset;
+  }
+  canvas#stage{width:100%;height:100%;display:block;cursor:pointer;}
+  .rec-badge{
+    position:absolute;top:14px;right:14px;display:none;align-items:center;gap:8px;
+    background:rgba(12,18,22,.86);border:1px solid rgba(239,91,91,.6);
+    padding:6px 12px;border-radius:999px;font-size:12px;color:#FFD6D6;
+    backdrop-filter:blur(8px);
+  }
+  .rec-badge.show{display:flex;}
+  .rec-dot{width:8px;height:8px;border-radius:50%;background:#EF5B5B;animation:pulse 1s infinite;}
+
+  .controls{
+    background:rgba(13,30,37,.92);border:1px solid rgba(255,255,255,.10);
+    border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;
+  }
+  .scrubber-row{display:flex;align-items:center;gap:12px;}
+  .timecode{font-size:12px;font-variant-numeric:tabular-nums;color:#9BB7BF;min-width:84px;text-align:center;}
+  .track{
+    position:relative;flex:1;height:10px;background:rgba(255,255,255,.10);
+    border-radius:999px;cursor:pointer;overflow:visible;
+  }
+  .track-fill{
+    position:absolute;left:0;top:0;bottom:0;border-radius:999px;
+    background:linear-gradient(90deg,#1BA3B4,#E0A63E);width:0%;pointer-events:none;
+  }
+  .track-thumb{
+    position:absolute;top:50%;width:14px;height:14px;border-radius:50%;
+    background:#fff;border:2px solid #E0A63E;transform:translate(-50%,-50%);
+    box-shadow:0 2px 8px rgba(0,0,0,.45);pointer-events:none;left:0%;
+  }
+  .tick{
+    position:absolute;top:0;bottom:0;width:2px;background:rgba(6,22,27,.75);pointer-events:none;
+  }
+  .ctrl-bottom{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  }
+  .ctrl-left,.ctrl-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .chapters{
+    display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;
+  }
+  .chapters::-webkit-scrollbar{display:none;}
+  .ch-pill{
+    flex:0 0 auto;font-size:12px;padding:5px 10px;border-radius:999px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);
+    color:#9DB8C0;cursor:pointer;transition:all .18s ease;
+  }
+  .ch-pill:hover{background:rgba(255,255,255,.12);color:#EBF3F5;}
+  .ch-pill.active{
+    background:rgba(224,166,62,.18);border-color:rgba(224,166,62,.65);
+    color:#FFE3A8;font-weight:600;
+  }
+  .hint-bar{
+    font-size:12px;color:#739099;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:0 4px;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <h1>Travel H5 Builder Skill · 产品升级规划视频演示</h1>
+      <span>V1.x → V2.0 / V3.0</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="btn-voice" title="使用浏览器内置中文语音朗读解说词">🔇 语音解说：关</button>
+      <button class="btn gold" id="btn-export" title="将 100 秒完整动画导出为 .webm 视频文件">⬇ 导出视频 (.webm)</button>
+      <button class="btn" id="btn-full" title="全屏播放">⛶ 全屏</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stage-wrap">
+    <canvas id="stage" width="1280" height="720"></canvas>
+    <div class="rec-badge" id="rec-badge">
+      <div class="rec-dot"></div>
+      <span id="rec-text">正在录制视频 0%</span>
+      <button class="btn" id="btn-cancel-rec" style="height:22px;padding:0 8px;font-size:11px;">取消</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="scrubber-row">
+      <button class="btn active" id="btn-play" style="min-width:78px;justify-content:center;">⏸ 暂停</button>
+      <button class="btn" id="btn-restart" title="从头播放">↺</button>
+      <div class="track" id="track">
+        <div class="track-fill" id="track-fill"></div>
+        <div class="track-thumb" id="track-thumb"></div>
+      </div>
+      <div class="timecode" id="timecode">00:00 / 01:40</div>
+    </div>
+
+    <div class="ctrl-bottom">
+      <div class="chapters" id="chapters"></div>
+      <div class="ctrl-right">
+        <button class="btn" id="btn-speed">倍速 1.0x</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint-bar">
+    <span>快捷键：Space 播放/暂停 · ← / → 切换章节 · 点击画面可暂停/继续</span>
+    <span id="status-msg">实测基线：changbaishan-newyear-2027.netlify.app（390×844）</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const CHAPTERS = [
+    {
+      id: 0, label: '01 升级定位', dur: 10,
+      sub: '基于长白山 2027 跨年 H5 实测：推动 Skill 从「好看的静态攻略」进化为「多人出行执行总控台」',
+      voice: '欢迎观看 Travel H5 Builder 产品升级规划演示。基于长白山 2027 跨年 H5 的真机实测，我们将推动它从高颜值的静态攻略页，升级为多人结伴出行的行前筹备与行中执行总控台。'
+    },
+    {
+      id: 1, label: '02 现状体检', dur: 14,
+      sub: '实测发现 6 大体验断点：托管角标压死底部导航、清单零勾选、高德关键词截断、时长错写价格',
+      voice: '先看现状体检。长白山 H5 在视觉审美和比价、兜底决策上已经很出色，但 390 像素手机实测暴露出六大断点：Netlify 免费角标直接压死底部导航和高德打开按钮；清单完全不可勾选；导航正则把松浦铁锅炖截断成二道白河镇；多处卡片把人均费用错写进时长栏。'
+    },
+    {
+      id: 2, label: '03 优先级矩阵', dur: 12,
+      sub: '按「旅游痛点频率 × 现场杀伤力」排序：P0 止血闭环 > P1 结伴刚需 > P2 Skill 标准化 > P3 演进',
+      voice: '基于真实旅游场景的高频痛点与破坏力，我们把十四个升级项分为四个优先级：P0 先做行中止血与执行闭环，P1 攻克多人结伴三大痛点，P2 将旗舰能力反哺进 Skill 模板与质检，P3 布局弱网与轻协作。'
+    },
+    {
+      id: 3, label: '04 P0 止血闭环', dur: 16,
+      sub: 'P0（V2.0 必做）：可勾选认领清单 · 抢票倒计时与 .ics 日历 · 精准导航直达 · 去遮挡与真离线',
+      voice: 'P0 聚焦四个最高频刚需。第一，清单支持本地勾选、进度条与公用物资认领。第二，抢票页增加倒计时和一键导出日历提醒。第三，拆分精确导航关键词与坐标，彻底修复导航搜偏和点位重叠。第四，重构语义字段，迁移至无遮挡托管平台，并升级离线脚本内联地图组件。'
+    },
+    {
+      id: 4, label: '05 P1 结伴突破', dur: 14,
+      sub: 'P1（V2.5 核心）：Plan A/B 与封山兜底一键切换 · 预算与 AA 记账 · 本地凭证夹 · 实时状态直达',
+      voice: 'P1 打造多人结伴差异化壁垒。支持天池封山或住宿 A B 方案一键切换，联动刷新时间轴与地图；内置行前人均预算与行中三秒 AA 记账，自动算出最简转账单；增加纯本地出行凭证夹存放航班确认号和司机电话，以及天气和开园公告快捷入口。'
+    },
+    {
+      id: 5, label: '06 P2 引擎升级', dur: 12,
+      sub: 'P2（生产提效）：长白山旗舰组件反哺 Starter · 攻略多源采信管线 · 交付前自动质检脚本',
+      voice: 'P2 解决 Skill 自身资产脱节。把长白山验证过的地图、底部详情抽屉、比价卡、兜底轮播和来源审计全部沉淀回标准模板；新增自动化质检脚本严查字号和链接红线；按稳定编号保留勾选状态，让增量改行程不再清空旅伴进度。'
+    },
+    {
+      id: 6, label: '07 P3 长期演进', dur: 10,
+      sub: 'P3（V3.0 愿景）：免登录 URL 状态协同 · PWA 弱网地图缓存 · 行后一键生成旅行记忆画报',
+      voice: 'P3 面向全周期智能旅伴。通过链接快照实现免登录多人合并账单与清单；引入 PWA 离线缓存，进雪山无信号也能看图；行程结束后一键汇总轨迹、照片和实付账单生成旅行复盘画报。'
+    },
+    {
+      id: 7, label: '08 迭代路线图', dur: 12,
+      sub: '三阶段交付：V2.0 止血闭环 → V2.5 结伴神器与引擎升级 → V3.0 智能旅伴，明确量化验收门禁',
+      voice: '最后是三阶段落地路线图：V2.0 优先落地 P0 消除线上硬伤；V2.5 同步交付 P1 结伴刚需与 P2 旗舰模板化，让新行程交付提速一半；V3.0 完成弱网与行后复盘闭环。感谢观看。'
+    }
+  ];
+
+  let acc = 0;
+  CHAPTERS.forEach(c => { c.start = acc; acc += c.dur; c.end = acc; });
+  const TOTAL_DUR = acc;
+
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const W = 1280, H = 720;
+  const FONT = '-apple-system,"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif';
+  const SERIF = '"Noto Serif SC","Songti SC","STSong",Georgia,serif';
+
+  const C = {
+    bg0: '#06161B', bg1: '#0B242C', card: 'rgba(14, 38, 46, 0.88)',
+    border: 'rgba(130, 214, 224, 0.16)',
+    teal: '#1BA3B4', tealDark: '#0B4F5C', tealGlow: 'rgba(27, 163, 180, 0.22)',
+    gold: '#E0A63E', goldSoft: 'rgba(224, 166, 62, 0.18)',
+    coral: '#EF5B5B', coralSoft: 'rgba(239, 91, 91, 0.18)',
+    green: '#22C58B', greenSoft: 'rgba(34, 197, 139, 0.18)',
+    purple: '#A78BFA',
+    text: '#F1F7F9', text2: '#A3BCC4', text3: '#6E8C96',
+    h5Bg: '#E7EEF0', h5Text: '#1E2628', h5Sub: '#545B5D'
+  };
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function easeOutCubic(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+  function easeOutBack(t) { t = clamp(t, 0, 1); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+  function prog(localT, start, dur) { return clamp((localT - start) / dur, 0, 1); }
+
+  function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+  function fillCard(x, y, w, h, r, fill, stroke, lw) {
+    rrect(x, y, w, h, r);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+  }
+  function pill(x, y, text, bg, fg, border, fs) {
+    ctx.font = '600 ' + (fs || 13) + 'px ' + FONT;
+    const tw = ctx.measureText(text).width;
+    const pw = tw + 22, ph = (fs || 13) + 12;
+    fillCard(x, y, pw, ph, ph / 2, bg, border, 1);
+    ctx.fillStyle = fg; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.fillText(text, x + 11, y + ph / 2 + 0.5);
+    return pw;
+  }
+  function drawWrapText(text, x, y, maxW, lineH, color, font) {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    let line = '', cy = y;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === '\n') { ctx.fillText(line, x, cy); line = ''; cy += lineH; continue; }
+      const test = line + ch;
+      if (ctx.measureText(test).width > maxW && line.length > 0) {
+        ctx.fillText(line, x, cy); line = ch; cy += lineH;
+      } else line = test;
+    }
+    if (line) ctx.fillText(line, x, cy);
+    return cy + lineH;
+  }
+
+  const PARTICLES = Array.from({ length: 34 }, (_, i) => ({
+    x: (i * 197.3) % W, y: (i * 89.7) % H,
+    r: 1.2 + (i % 3) * 0.9, vx: 6 + (i % 4) * 3, vy: 8 + (i % 5) * 3, a: 0.12 + (i % 4) * 0.06
+  }));
+
+  function drawBackdrop(globalT) {
+    const grad = ctx.createRadialGradient(W * 0.78, H * 0.18, 40, W * 0.5, H * 0.5, W * 0.85);
+    grad.addColorStop(0, '#0F3540'); grad.addColorStop(0.5, '#081D24'); grad.addColorStop(1, '#051116');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(27, 163, 180, 0.06)'; ctx.lineWidth = 1.2;
+    for (let k = 0; k < 5; k++) {
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 40) {
+        const y = 520 + k * 34 + Math.sin(x * 0.004 + globalT * 0.25 + k * 0.9) * 26;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    PARTICLES.forEach(p => {
+      const px = (p.x + globalT * p.vx) % W, py = (p.y + globalT * p.vy) % H;
+      ctx.fillStyle = 'rgba(215, 245, 250, ' + p.a + ')';
+      ctx.beginPath(); ctx.arc(px, py, p.r, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawSlideHeader(chapterIdx, title, subtitle, localT) {
+    const a = easeOutCubic(prog(localT, 0, 0.5));
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(0, (1 - a) * 14);
+    pill(64, 42, 'SECTION 0' + (chapterIdx + 1) + ' / 08', 'rgba(27,163,180,0.18)', '#8DEAF5', 'rgba(27,163,180,0.45)', 12);
+    ctx.font = '700 34px ' + FONT; ctx.fillStyle = C.text; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText(title, 64, 80);
+    ctx.font = '400 16px ' + FONT; ctx.fillStyle = C.text2;
+    ctx.fillText(subtitle, 64, 124);
+    ctx.fillStyle = C.gold; ctx.fillRect(64, 154, 48 * a, 3);
+    ctx.restore();
+  }
+
+  function drawSubtitleBar(chapter, localT, globalT) {
+    ctx.save();
+    ctx.font = '500 13px ' + FONT; ctx.fillStyle = 'rgba(163, 188, 196, 0.65)';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+    ctx.fillText('TRAVEL H5 BUILDER · 产品升级规划报告', W - 56, 46);
+    const fade = clamp(Math.min(localT / 0.35, (chapter.dur - localT) / 0.35), 0, 1);
+    ctx.globalAlpha = fade;
+    ctx.font = '500 18px ' + FONT;
+    const tw = Math.min(ctx.measureText(chapter.sub).width + 44, W - 120);
+    const sx = (W - tw) / 2, sy = H - 58;
+    fillCard(sx, sy, tw, 40, 20, 'rgba(4, 14, 18, 0.82)', 'rgba(224, 166, 62, 0.28)', 1);
+    ctx.fillStyle = '#F7FBFC'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(chapter.sub, W / 2, sy + 20.5);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(0, H - 4, W, 4);
+    const g = ctx.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, C.teal); g.addColorStop(1, C.gold);
+    ctx.fillStyle = g; ctx.fillRect(0, H - 4, W * (globalT / TOTAL_DUR), 4);
+    ctx.restore();
+  }
+
+  function drawScene0(lt) {
+    const a1 = easeOutCubic(prog(lt, 0.1, 0.8));
+    const a2 = easeOutCubic(prog(lt, 0.6, 0.9));
+    const a3 = easeOutCubic(prog(lt, 1.4, 0.9));
+    const a4 = easeOutCubic(prog(lt, 2.4, 1.0));
+    const rg = ctx.createRadialGradient(W / 2, 270, 20, W / 2, 270, 420);
+    rg.addColorStop(0, 'rgba(27, 163, 180, 0.22)'); rg.addColorStop(1, 'rgba(27, 163, 180, 0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.globalAlpha = a1;
+    const badgeW = 310;
+    fillCard((W - badgeW) / 2, 118 - (1 - a1) * 12, badgeW, 34, 17, 'rgba(224,166,62,0.16)', 'rgba(224,166,62,0.5)', 1);
+    ctx.font = '600 13px ' + FONT; ctx.fillStyle = '#FFE0A3'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('PRODUCT UPGRADE ROADMAP · V2.0 – V3.0', W / 2, 135 - (1 - a1) * 12);
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = a2;
+    ctx.font = '700 58px ' + SERIF; ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText('Travel H5 Builder Skill', W / 2, 176 + (1 - a2) * 18);
+    ctx.font = '600 32px ' + FONT; ctx.fillStyle = '#8FE4EE';
+    ctx.fillText('旅游场景痛点驱动 · 产品升级规划报告', W / 2, 254 + (1 - a2) * 18);
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = a3;
+    const y0 = 338 + (1 - a3) * 20;
+    fillCard(170, y0, 390, 126, 16, 'rgba(255,255,255,0.05)', 'rgba(255,255,255,0.14)', 1);
+    ctx.font = '600 13px ' + FONT; ctx.fillStyle = C.text3; ctx.textAlign = 'left'; ctx.fillText('V1.x 现有定位', 198, y0 + 22);
+    ctx.font = '700 22px ' + FONT; ctx.fillStyle = '#CBDCE0'; ctx.fillText('高颜值 · 静态攻略展示页', 198, y0 + 50);
+    ctx.font = '400 14px ' + FONT; ctx.fillStyle = C.text2; ctx.fillText('看行程 / 看地图 / 看比价 · 偏行前阅读', 198, y0 + 88);
+    const arrowX = 588 + Math.sin(lt * 3) * 6;
+    ctx.font = '700 34px ' + FONT; ctx.fillStyle = C.gold; ctx.textAlign = 'center';
+    ctx.fillText('→', arrowX + 42, y0 + 50);
+    fillCard(700, y0, 410, 126, 16, 'rgba(27,163,180,0.16)', 'rgba(224,166,62,0.58)', 1.5);
+    ctx.font = '600 13px ' + FONT; ctx.fillStyle = C.gold; ctx.textAlign = 'left'; ctx.fillText('V2.0 – V3.0 升级定位', 728, y0 + 22);
+    ctx.font = '700 22px ' + FONT; ctx.fillStyle = '#FFFFFF'; ctx.fillText('多人出行 · 决策与执行总控台', 728, y0 + 50);
+    ctx.font = '400 14px ' + FONT; ctx.fillStyle = '#C9EEF2'; ctx.fillText('能勾选 · 能提醒 · 导得准 · 能算账 · 断网可用', 728, y0 + 88);
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = a4;
+    const stats = [
+      { k: '实测成品基准', v: '长白山 2027 跨年 H5' },
+      { k: '核心痛点拆解', v: '6 大断点 / 14 项规划' },
+      { k: '优先级梯度', v: 'P0 → P1 → P2 → P3' },
+      { k: '交付节奏', v: 'V2.0 / V2.5 / V3.0' }
+    ];
+    stats.forEach((s, i) => {
+      const bx = 130 + i * 260;
+      fillCard(bx, 506, 240, 74, 12, 'rgba(10,30,37,0.85)', 'rgba(130,214,224,0.18)', 1);
+      ctx.font = '500 12px ' + FONT; ctx.fillStyle = C.text3; ctx.textAlign = 'left'; ctx.fillText(s.k, bx + 16, 522);
+      ctx.font = '600 16px ' + FONT; ctx.fillStyle = C.text; ctx.fillText(s.v, bx + 16, 546);
+    });
+    ctx.restore();
+  }
+
+  function drawScene1(lt) {
+    drawSlideHeader(1, '现状体检：长白山 2027 跨年 H5 实测拆解', '移动端 390×844 真机全流程体验 — 既有审美与决策壁垒，但暴露出 6 大硬断点', lt);
+    const pPhone = easeOutCubic(prog(lt, 0.3, 0.8));
+    ctx.save(); ctx.globalAlpha = pPhone;
+    const px = 72, py = 178, pw = 292, ph = 468;
+    fillCard(px, py, pw, ph, 28, '#0D1B20', 'rgba(168,240,248,0.35)', 2);
+    fillCard(px + 10, py + 12, pw - 20, ph - 24, 20, C.h5Bg, null);
+    fillCard(px + 10, py + 12, pw - 20, 108, 18, '#0B3A44', null);
+    ctx.font = '500 10px ' + FONT; ctx.fillStyle = '#9AD2DA'; ctx.textAlign = 'left'; ctx.fillText('2027 元旦 · 4–6 人小团', px + 26, py + 32);
+    ctx.font = '700 22px ' + SERIF; ctx.fillStyle = '#fff'; ctx.fillText('长白山跨年', px + 26, py + 50);
+    ctx.font = '400 11px ' + FONT; ctx.fillStyle = '#D2ECEF'; ctx.fillText('6 天 5 晚 · 长春 → 长白山 → 延吉', px + 26, py + 82);
+
+    fillCard(px + 22, py + 132, pw - 44, 82, 10, '#fff', 'rgba(11,79,92,0.12)', 1);
+    ctx.font = '700 13px ' + FONT; ctx.fillStyle = C.h5Text; ctx.fillText('晚饭 · 松浦铁锅炖', px + 34, py + 144);
+    fillCard(px + 34, py + 168, 34, 18, 4, 'rgba(11,79,92,0.08)');
+    ctx.font = '600 10px ' + FONT; ctx.fillStyle = C.tealDark; ctx.fillText('时长', px + 41, py + 172);
+    ctx.font = '500 11px ' + FONT; ctx.fillStyle = '#C93636'; ctx.fillText('人均 80–120（估算）', px + 74, py + 172);
+    ctx.font = '400 10px ' + FONT; ctx.fillStyle = C.h5Sub; ctx.fillText('地址：二道白河镇（导航搜松浦...）', px + 34, py + 194);
+
+    fillCard(px + 22, py + 226, pw - 44, 82, 10, '#fff', 'rgba(11,79,92,0.12)', 1);
+    ctx.font = '700 13px ' + FONT; ctx.fillStyle = C.h5Text; ctx.fillText('出发清单 · 穿衣与公用', px + 34, py + 238);
+    ctx.font = '400 11px ' + FONT; ctx.fillStyle = C.h5Sub;
+    ctx.fillText('• 速干保暖内衣 / 200g 羽绒服', px + 34, py + 262);
+    ctx.fillText('• 暖宝宝 / 充电宝（0 个可勾选框）', px + 34, py + 282);
+
+    fillCard(px + 22, py + 318, pw - 44, 72, 10, '#F7F3E8', 'rgba(11,79,92,0.15)', 1);
+    ctx.strokeStyle = '#C8932F'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(px + 54, py + 340); ctx.lineTo(px + 135, py + 365); ctx.lineTo(px + 144, py + 368); ctx.stroke();
+    ctx.setLineDash([]);
+    [[54, 340, '1'], [135, 365, '4'], [143, 368, '5']].forEach(pt => {
+      ctx.fillStyle = '#C8932F'; ctx.beginPath(); ctx.arc(px + pt[0], py + pt[1], 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '700 9px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(pt[2], px + pt[0], py + pt[1]);
+    });
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.font = '500 10px ' + FONT; ctx.fillStyle = '#8C5B12'; ctx.fillText('D2 瀑布/温泉重叠', px + 168, py + 346);
+
+    fillCard(px + 10, py + ph - 52, pw - 20, 40, 12, 'rgba(255,255,255,0.95)', 'rgba(0,0,0,0.08)', 1);
+    ['行程', '地图', '抢票', '清单', '来源'].forEach((t, i) => {
+      ctx.font = '500 10px ' + FONT; ctx.fillStyle = i === 0 ? C.gold : '#667';
+      ctx.textAlign = 'center'; ctx.fillText(t, px + 38 + i * 54, py + ph - 36);
+    });
+    const pulse = 0.7 + 0.3 * Math.sin(lt * 5);
+    fillCard(px + 128, py + ph - 54, 150, 34, 17, '#11181C', 'rgba(239,91,91,' + pulse + ')', 2.5);
+    ctx.fillStyle = '#fff'; ctx.font = '600 11px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('✦ Powered by Netlify', px + 203, py + ph - 37);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.restore();
+
+    const issues = [
+      { tag: '致命', col: C.coral, t: '1. 免费托管角标遮挡底部导航', d: '压死「抢票 / 清单 / 来源」与详情页「高德打开」，点击直接误弹 Netlify 抽屉' },
+      { tag: '极高', col: C.coral, t: '2. 清单与抢票只读，无法执行', d: '清单 0 个勾选框；抢票无倒计时、无日历提醒、无 6 人购票进度追踪' },
+      { tag: '极高', col: C.coral, t: '3. 行中导航关键词被正则截断', d: '「导航搜松浦铁锅炖」括号被删，高德只搜「二道白河镇」导致导错路' },
+      { tag: '高',   col: C.gold,  t: '4. 多人结伴三大刚需全空白', d: '缺少 AA 算账、航班/酒店确认号收纳、天池封山一键切换 Plan B' },
+      { tag: '高',   col: C.gold,  t: '5. 语义串栏 & 离线脚本脱节', d: '「时长」里塞人均价格；build_offline.py 未内联 Leaflet，进山断网失效' },
+      { tag: '中高', col: C.teal,  t: '6. Skill 模板与旗舰成品脱节', d: '地图、Sheet、比价、采信页均未反哺回 starter，每次做新行程重复造轮子' }
+    ];
+    issues.forEach((it, idx) => {
+      const a = easeOutCubic(prog(lt, 0.8 + idx * 0.65, 0.65));
+      const colIdx = idx % 2, rowIdx = Math.floor(idx / 2);
+      const cx = 404 + colIdx * 412, cy = 178 + rowIdx * 156;
+      ctx.save(); ctx.globalAlpha = a; ctx.translate((1 - a) * 24, 0);
+      fillCard(cx, cy, 394, 140, 14, C.card, 'rgba(130,214,224,0.16)', 1);
+      fillCard(cx, cy + 16, 4, 108, 2, it.col);
+      pill(cx + 18, cy + 16, it.tag, it.col + '26', it.col, it.col + '66', 11);
+      ctx.font = '700 17px ' + FONT; ctx.fillStyle = C.text; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(it.t, cx + 18, cy + 52);
+      drawWrapText(it.d, cx + 18, cy + 80, 358, 22, C.text2, '400 13.5px ' + FONT);
+      ctx.restore();
+    });
+  }
+
+  function drawScene2(lt) {
+    drawSlideHeader(2, '优先级排序矩阵：旅游痛点驱动（P0 → P3）', '原则：行中不可用 > 行前执行断层 > 多人结伴高频摩擦 > 生产提效 > 长期演进', lt);
+    const mx = 74, my = 186, mw = 650, mh = 442;
+    const ma = easeOutCubic(prog(lt, 0.2, 0.7));
+    ctx.save(); ctx.globalAlpha = ma;
+    fillCard(mx, my, mw, mh, 16, 'rgba(10,28,34,0.88)', C.border, 1);
+    fillCard(mx + mw / 2 + 2, my + 2, mw / 2 - 4, mh / 2 - 4, 12, 'rgba(239,91,91,0.08)');
+    fillCard(mx + 2, my + 2, mw / 2 - 4, mh / 2 - 4, 12, 'rgba(27,163,180,0.07)');
+    fillCard(mx + mw / 2 + 2, my + mh / 2 + 2, mw / 2 - 4, mh / 2 - 4, 12, 'rgba(224,166,62,0.07)');
+    fillCard(mx + 2, my + mh / 2 + 2, mw / 2 - 4, mh / 2 - 4, 12, 'rgba(167,139,250,0.06)');
+    ctx.strokeStyle = 'rgba(168,240,248,0.22)'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(mx + mw / 2, my + 16); ctx.lineTo(mx + mw / 2, my + mh - 16);
+    ctx.moveTo(mx + 16, my + mh / 2); ctx.lineTo(mx + mw - 16, my + mh / 2);
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = '600 12px ' + FONT; ctx.fillStyle = C.text3; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText('↑ 旅游痛点杀伤力（高）', mx + 16, my + 14);
+    ctx.textAlign = 'right'; ctx.fillText('触发频率 / 普遍性（高）→', mx + mw - 16, my + mh - 26);
+    ctx.font = '700 13px ' + FONT; ctx.textAlign = 'right'; ctx.fillStyle = '#FF9C9C'; ctx.fillText('P0 立即止血 · V2.0', mx + mw - 18, my + 16);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#7CE5F0'; ctx.fillText('P1 结伴突破 · V2.5', mx + 18, my + 36);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#F5CA73'; ctx.fillText('P2 引擎标准化 · V2.5', mx + mw - 18, my + mh / 2 + 12);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#C4B5FD'; ctx.fillText('P3 长期演进 · V3.0', mx + 18, my + mh / 2 + 12);
+
+    const bubbles = [
+      { x: 0.78, y: 0.22, r: 34, t: '交互清单', sub: 'P0-1', col: C.coral },
+      { x: 0.62, y: 0.34, r: 32, t: '抢票日历', sub: 'P0-2', col: C.coral },
+      { x: 0.87, y: 0.38, r: 34, t: '精准导航', sub: 'P0-3', col: C.coral },
+      { x: 0.71, y: 0.14, r: 30, t: '去遮挡/离线', sub: 'P0-4', col: C.coral },
+      { x: 0.34, y: 0.23, r: 32, t: 'A/B 切换', sub: 'P1-1', col: C.teal },
+      { x: 0.18, y: 0.33, r: 31, t: 'AA 记账', sub: 'P1-2', col: C.teal },
+      { x: 0.38, y: 0.41, r: 28, t: '凭证夹', sub: 'P1-3', col: C.teal },
+      { x: 0.19, y: 0.17, r: 27, t: '实时状态', sub: 'P1-4', col: C.teal },
+      { x: 0.64, y: 0.67, r: 31, t: '模板反哺', sub: 'P2-1', col: C.gold },
+      { x: 0.83, y: 0.65, r: 29, t: '采信管线', sub: 'P2-2', col: C.gold },
+      { x: 0.74, y: 0.84, r: 28, t: '自动质检', sub: 'P2-3', col: C.gold },
+      { x: 0.23, y: 0.68, r: 28, t: 'URL 协同', sub: 'P3-1', col: C.purple },
+      { x: 0.39, y: 0.78, r: 28, t: 'PWA 缓存', sub: 'P3-2', col: C.purple },
+      { x: 0.17, y: 0.85, r: 26, t: '复盘画报', sub: 'P3-3', col: C.purple }
+    ];
+    bubbles.forEach((b, i) => {
+      const s = easeOutBack(prog(lt, 0.7 + i * 0.24, 0.65));
+      if (s <= 0.01) return;
+      ctx.save(); ctx.translate(mx + b.x * mw, my + b.y * mh); ctx.scale(s, s);
+      ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = b.col + '33'; ctx.fill(); ctx.strokeStyle = b.col; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '700 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(b.t, 0, -5);
+      ctx.fillStyle = '#D5EAEE'; ctx.font = '500 10px ' + FONT; ctx.fillText(b.sub, 0, 10);
+      ctx.restore();
+    });
+    ctx.restore();
+
+    const tiers = [
+      { k: 'P0 · 止血闭环', ver: 'V2.0', col: C.coral, n: '4 项', d: '消灭遮挡、导航偏航、清单零交互、漏抢票、断网白屏' },
+      { k: 'P1 · 结伴神器', ver: 'V2.5', col: C.teal,  n: '4 项', d: '解决 4–6 人小团切方案、AA 算账、翻聊天找订单、看开山' },
+      { k: 'P2 · 引擎升级', ver: 'V2.5', col: C.gold,  n: '3 项', d: '把长白山旗舰能力固化为模板 + 采信核验 + 自动质检门禁' },
+      { k: 'P3 · 长期演进', ver: 'V3.0', col: C.purple,n: '3 项', d: '免登录轻协作 + PWA 弱网地图 + 行后旅行记忆复盘画报' }
+    ];
+    tiers.forEach((t, i) => {
+      const a = easeOutCubic(prog(lt, 1.0 + i * 0.55, 0.6));
+      const tx = 758, ty = 186 + i * 114;
+      ctx.save(); ctx.globalAlpha = a; ctx.translate((1 - a) * 26, 0);
+      fillCard(tx, ty, 456, 100, 14, C.card, t.col + '55', 1.2);
+      fillCard(tx, ty + 14, 5, 72, 3, t.col);
+      ctx.font = '700 18px ' + FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(t.k, tx + 20, ty + 16);
+      pill(tx + 332, ty + 14, t.ver + ' · ' + t.n, t.col + '26', t.col, t.col + '66', 11);
+      drawWrapText(t.d, tx + 20, ty + 48, 418, 21, C.text2, '400 13.5px ' + FONT);
+      ctx.restore();
+    });
+  }
+
+  function drawScene3(lt) {
+    drawSlideHeader(3, 'P0 优先落地（V2.0）：止血与行中可用性闭环', '直击旅游全链路最高频的 4 个硬伤，让 H5 真正能带去现场用', lt);
+    const p0s = [
+      { id: 'P0-1', t: '交互式行前清单 + 公用物资认领', d: 'localStorage 持久化勾选、顶部准备进度条、标记「谁来带暖宝宝/药品」、一键复制未完成项发群。' },
+      { id: 'P0-2', t: '抢票行动台：倒计时 + .ics 一键入日历', d: '自动算距放票天数，纯前端生成标准 .ics 含提前 15 分钟闹钟；6 人购票进度打勾核对。' },
+      { id: 'P0-3', t: '导航精准直达 + 地图防重叠护栏', d: '新增 navKeyword + GCJ-02 精确坐标，废弃括号正则截断；高德/百度直达，山区缩放封顶防糊。' },
+      { id: 'P0-4', t: '语义重构 + 无遮挡部署 + 真离线打包', d: '拆分 dur/cost/price/book 消灭串栏；主推无角标托管（CF/EdgeOne）；build_offline 内联 Leaflet。' }
+    ];
+    p0s.forEach((p, i) => {
+      const a = easeOutCubic(prog(lt, 0.4 + i * 0.85, 0.65));
+      const y = 180 + i * 114;
+      ctx.save(); ctx.globalAlpha = a; ctx.translate((1 - a) * -22, 0);
+      fillCard(64, y, 666, 102, 14, C.card, 'rgba(239,91,91,0.32)', 1.2);
+      pill(82, y + 16, p.id, C.coralSoft, '#FF9B9B', 'rgba(239,91,91,0.55)', 12);
+      ctx.font = '700 18px ' + FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(p.t, 152, y + 18);
+      drawWrapText(p.d, 82, y + 50, 628, 21, C.text2, '400 14px ' + FONT);
+      ctx.restore();
+    });
+
+    const pa = easeOutCubic(prog(lt, 1.0, 0.8));
+    ctx.save(); ctx.globalAlpha = pa;
+    const px = 774, py = 178, pw = 438, ph = 456;
+    fillCard(px, py, pw, ph, 22, '#0B2229', 'rgba(34,197,139,0.45)', 1.5);
+    pill(px + 20, py + 18, 'V2.0 实效演示 · LIVE PREVIEW', C.greenSoft, '#7AF0C1', 'rgba(34,197,139,0.5)', 12);
+
+    fillCard(px + 20, py + 58, pw - 40, 144, 14, '#F5F9FA', null);
+    ctx.font = '700 14px ' + FONT; ctx.fillStyle = C.h5Text; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText('出发清单 · 6 人分工', px + 36, py + 72);
+    const checkedN = clamp(Math.floor((lt - 2.2) / 1.4), 1, 3);
+    ctx.font = '600 12px ' + FONT; ctx.fillStyle = C.tealDark; ctx.textAlign = 'right';
+    ctx.fillText('已备 ' + checkedN + ' / 3', px + pw - 36, py + 73);
+    fillCard(px + 36, py + 96, pw - 72, 6, 3, '#DCE7EA');
+    fillCard(px + 36, py + 96, (pw - 72) * (checkedN / 3), 6, 3, C.green);
+    const items = [
+      { t: '暖宝宝 60 片 + 充电宝', who: '老李负责' },
+      { t: '速干保暖内衣 + 冰爪', who: '每人自备' },
+      { t: '肠胃药 / 感冒药包', who: '小王负责' }
+    ];
+    items.forEach((it, idx) => {
+      const done = idx < checkedN;
+      const iy = py + 112 + idx * 28;
+      fillCard(px + 36, iy, 18, 18, 5, done ? C.green : '#fff', done ? C.green : '#AABBC0', 1.5);
+      if (done) {
+        ctx.fillStyle = '#fff'; ctx.font = '700 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('✓', px + 45, iy + 9.5);
+      }
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.font = '500 13px ' + FONT; ctx.fillStyle = done ? '#7B8F96' : C.h5Text;
+      ctx.fillText(it.t, px + 64, iy + 2);
+      pill(px + pw - 114, iy - 2, it.who, 'rgba(11,79,92,0.09)', C.tealDark, null, 10);
+    });
+
+    fillCard(px + 20, py + 216, pw - 40, 96, 14, '#FFFDF7', 'rgba(200,147,47,0.35)', 1);
+    ctx.font = '700 14px ' + FONT; ctx.fillStyle = C.h5Text; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText('天池北坡门票 · 12/25 18:00 放票', px + 36, py + 230);
+    pill(px + 36, py + 258, '距开抢 16 天 20 小时', 'rgba(200,147,47,0.18)', '#8A6010', null, 11);
+    const btnPulse = lt > 6 ? 1 + 0.03 * Math.sin(lt * 6) : 1;
+    ctx.save(); ctx.translate(px + pw - 118, py + 271); ctx.scale(btnPulse, btnPulse);
+    fillCard(-66, -15, 132, 30, 15, C.tealDark);
+    ctx.fillStyle = '#fff'; ctx.font = '600 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('+ 导入日历提醒 (.ics)', 0, 0.5);
+    ctx.restore();
+
+    fillCard(px + 20, py + 326, pw - 40, 110, 14, 'rgba(255,255,255,0.06)', 'rgba(130,214,224,0.22)', 1);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.font = '600 12px ' + FONT; ctx.fillStyle = '#FF9B9B';
+    ctx.fillText('✕ 旧版正则截断：keyword = 二道白河镇（导偏去镇中心）', px + 36, py + 344);
+    ctx.font = '700 13px ' + FONT; ctx.fillStyle = '#7AF0C1';
+    ctx.fillText('✓ 新版精准直达：marker(128.105, 42.432) · 松浦铁锅炖', px + 36, py + 372);
+    ctx.font = '500 12px ' + FONT; ctx.fillStyle = C.text2;
+    ctx.fillText('✓ 底部无 Netlify 遮挡 · 语义拆分为「人均 ¥80-120」', px + 36, py + 402);
+    ctx.restore();
+  }
+
+  function drawScene4(lt) {
+    drawSlideHeader(4, 'P1 核心差异化（V2.5）：多人结伴高频痛点突破', '从「单人读攻略」升级为「4–6 人小团行前+行中随身总控台」', lt);
+    const p1s = [
+      { id: 'P1-1', t: 'Plan A / B 与天气兜底一键切换', d: '天池临时封山、D0 酒店 vs 洗浴中心不再并列堆字；一键切方案，联动刷新时间轴、地图与预算。' },
+      { id: 'P1-2', t: '行前人均预算看板 + 行中 AA 记账器', d: '3 秒记一笔垫付账单，最小转账次数算法自动生成「A 转 B ¥280」，一键复制发群催账。' },
+      { id: 'P1-3', t: '本地私密「出行凭证 & 团员信息夹」', d: '纯 localStorage 本机存航班号、高铁座、酒店确认单、司机电话（一键拨号），告别翻 500 条群聊。' },
+      { id: 'P1-4', t: '天气与景区实时状态轻聚合入口', d: '针对雪山/海岛/徒步等天气敏感目的地，卡片旁直达官方开园公告、实时体感气温与 12306。' }
+    ];
+    p1s.forEach((p, i) => {
+      const a = easeOutCubic(prog(lt, 0.3 + i * 0.75, 0.6));
+      const y = 180 + i * 114;
+      ctx.save(); ctx.globalAlpha = a; ctx.translate((1 - a) * -20, 0);
+      fillCard(64, y, 666, 102, 14, C.card, 'rgba(27,163,180,0.34)', 1.2);
+      pill(82, y + 16, p.id, C.tealGlow, '#8DEAF5', 'rgba(27,163,180,0.55)', 12);
+      ctx.font = '700 18px ' + FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(p.t, 152, y + 18);
+      drawWrapText(p.d, 82, y + 50, 628, 21, C.text2, '400 14px ' + FONT);
+      ctx.restore();
+    });
+
+    const pa = easeOutCubic(prog(lt, 0.8, 0.7));
+    ctx.save(); ctx.globalAlpha = pa;
+    const px = 774, py = 178, pw = 438, ph = 456;
+    fillCard(px, py, pw, ph, 22, '#0B2229', 'rgba(27,163,180,0.45)', 1.5);
+    pill(px + 20, py + 18, 'V2.5 交互原型 · PLAN SWITCH & AA', C.tealGlow, '#8DEAF5', 'rgba(27,163,180,0.5)', 12);
+
+    const isPlanB = Math.floor(lt / 4.2) % 2 === 1;
+    fillCard(px + 20, py + 58, pw - 40, 158, 14, '#F5F9FA', null);
+    ctx.font = '700 14px ' + FONT; ctx.fillStyle = C.h5Text; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText('Day 2 · 方案切换器', px + 36, py + 72);
+    fillCard(px + 36, py + 98, pw - 72, 34, 17, '#E0EAED');
+    const swX = isPlanB ? px + 38 + (pw - 76) / 2 : px + 38;
+    fillCard(swX, py + 100, (pw - 76) / 2, 30, 15, '#fff', 'rgba(11,79,92,0.12)', 1);
+    ctx.font = '600 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = !isPlanB ? C.tealDark : '#667B82'; ctx.fillText('Plan A · 天池开放（主线）', px + 38 + (pw - 76) / 4, py + 115);
+    ctx.fillStyle = isPlanB ? '#B4531F' : '#667B82'; ctx.fillText('Plan B · 封山兜底预案', px + 38 + (pw - 76) * 0.75, py + 115);
+
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    if (!isPlanB) {
+      ctx.font = '700 13px ' + FONT; ctx.fillStyle = C.tealDark; ctx.fillText('07:30 北坡集散 → 09:00 天池主峰 → 11:00 瀑布', px + 36, py + 148);
+      ctx.font = '400 12px ' + FONT; ctx.fillStyle = C.h5Sub; ctx.fillText('地图已切换为北坡 5 点位 · 预算 ¥305/人', px + 36, py + 174);
+    } else {
+      ctx.font = '700 13px ' + FONT; ctx.fillStyle = '#B4531F'; ctx.fillText('08:30 雪岭雾凇徒步 → 13:00 驯鹿园 → 16:00 聚龙温泉', px + 36, py + 148);
+      ctx.font = '400 12px ' + FONT; ctx.fillStyle = C.h5Sub; ctx.fillText('地图已自动刷新为兜底 3 点位 · 预算 ¥268/人', px + 36, py + 174);
+    }
+
+    fillCard(px + 20, py + 230, pw - 40, 206, 14, '#FFFFFF', null);
+    ctx.font = '700 14px ' + FONT; ctx.fillStyle = C.h5Text; ctx.fillText('小团 AA 记账 · 4 人实付', px + 36, py + 244);
+    pill(px + pw - 122, py + 240, '人均 ¥420', 'rgba(200,147,47,0.18)', '#8A6010', null, 11);
+    const bills = [['松浦铁锅炖（老李付）', '¥480'], ['二道白河包车（小王付）', '¥600'], ['聚龙温泉套票（老李付）', '¥600']];
+    bills.forEach((b, i) => {
+      const by = py + 276 + i * 26;
+      ctx.font = '400 12.5px ' + FONT; ctx.fillStyle = C.h5Sub; ctx.textAlign = 'left'; ctx.fillText('• ' + b[0], px + 36, by);
+      ctx.font = '600 12.5px ' + FONT; ctx.fillStyle = C.h5Text; ctx.textAlign = 'right'; ctx.fillText(b[1], px + pw - 36, by);
+    });
+    fillCard(px + 36, py + 362, pw - 72, 58, 10, '#EBF7F4', 'rgba(34,197,139,0.45)', 1);
+    ctx.textAlign = 'left'; ctx.font = '700 12.5px ' + FONT; ctx.fillStyle = '#0B7A55';
+    ctx.fillText('最简转账方案（仅需 2 笔 · 一键复制发群）', px + 48, py + 373);
+    ctx.font = '600 12px ' + FONT; ctx.fillStyle = C.h5Text;
+    ctx.fillText('阿杰 → 老李 ¥420   |   小陈 → 老李 ¥240 / 小王 ¥180', px + 48, py + 395);
+    ctx.restore();
+  }
+
+  function drawScene5(lt) {
+    drawSlideHeader(5, 'P2 生产侧跃迁（V2.5）：Skill 引擎标准化与资产反哺', '把长白山旗舰实战沉淀为可复用模板与自动门禁，下次生成直接拉满品质', lt);
+    const cols = [
+      { x: 64, w: 340, title: '旗舰实战资产（沉淀来源）', col: C.teal,
+        items: ['Keyless Leaflet + 高德瓦片双视图', '底部拖拽详情 Sheet + 高德深链', '滑雪/温泉横向比价卡 & 兜底轮播', '小红书多源采信审计（广告降权）', '滚动进度条 + Day Tab 吸顶联动'] },
+      { x: 470, w: 340, title: 'Skill 核心引擎改造', col: C.gold,
+        items: ['templates/starter/ 模块化旗舰骨架', 'Step 0.5 攻略交叉核验标准流程', 'scripts/validate.py 自动红线门禁', 'build_offline.py 内联 Leaflet+压缩', '移除 ~/.qoder/ 强绑定跨平台通用'] },
+      { x: 876, w: 340, title: '生产效能与质量跃迁', col: C.green,
+        items: ['新行程交付耗时降低 ≥ 50%', '零违规字号 / 零 Emoji / 零坏链', '增量改行程不清空旅伴勾选状态', '单文件离线包压至 ≤ 5MB 微信直传', 'Antigravity / Cursor / Qoder 通用'] }
+    ];
+    cols.forEach((col, ci) => {
+      const a = easeOutCubic(prog(lt, 0.3 + ci * 0.9, 0.7));
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(0, (1 - a) * 20);
+      fillCard(col.x, 190, col.w, 372, 16, C.card, col.col + '55', 1.4);
+      fillCard(col.x, 190, col.w, 52, [16, 16, 0, 0], col.col + '22');
+      ctx.font = '700 17px ' + FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(col.title, col.x + 20, 216);
+      col.items.forEach((it, ii) => {
+        const ia = easeOutCubic(prog(lt, 0.8 + ci * 0.9 + ii * 0.25, 0.5));
+        ctx.save(); ctx.globalAlpha = a * ia;
+        const iy = 258 + ii * 58;
+        fillCard(col.x + 16, iy, col.w - 32, 46, 10, 'rgba(255,255,255,0.05)', 'rgba(255,255,255,0.09)', 1);
+        ctx.fillStyle = col.col; ctx.beginPath(); ctx.arc(col.x + 32, iy + 23, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '500 13.5px ' + FONT; ctx.fillStyle = '#E5F2F5'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(it, col.x + 46, iy + 23.5);
+        ctx.restore();
+      });
+      ctx.restore();
+      if (ci < 2) {
+        const aa = easeOutCubic(prog(lt, 1.0 + ci * 0.9, 0.5));
+        ctx.save(); ctx.globalAlpha = aa;
+        ctx.font = '700 32px ' + FONT; ctx.fillStyle = C.gold; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('→', col.x + col.w + 33 + Math.sin(lt * 3.5 + ci) * 4, 376);
+        ctx.restore();
+      }
+    });
+    const ba = easeOutCubic(prog(lt, 3.6, 0.7));
+    ctx.save(); ctx.globalAlpha = ba;
+    fillCard(64, 582, 1152, 54, 12, '#07151A', 'rgba(34,197,139,0.4)', 1);
+    ctx.font = '600 14px Consolas, monospace'; ctx.fillStyle = '#7AF0C1'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('$ python scripts/validate.py ./   →   [✓] JS 语法   [✓] 6 档字号合规   [✓] 0 Emoji   [✓] navKeyword 完整   [✓] 离线包 3.4MB', 88, 609);
+    ctx.restore();
+  }
+
+  function drawScene6(lt) {
+    drawSlideHeader(6, 'P3 长期演进（V3.0）：从单机工具迈向全周期智能旅伴', '零服务器门槛的轻协作 + 进山无信号 PWA + 行后记忆画报闭环', lt);
+    const pillars = [
+      { stage: '行前 · 轻协同', title: '零门槛多人状态同步', col: C.teal, icon: '⇄',
+        pts: ['勾选清单、AA 账单与方案选择编码进 URL Hash 快照', '微信群发一条链接，队友点开一键合并，零注册登录', '高阶团队可选接 Cloudflare KV 实现 6 人实时同步'] },
+      { stage: '行中 · 强韧性', title: 'PWA 弱网与离线地图包', col: C.gold, icon: '◈',
+        pts: ['自动生成 Service Worker 与 manifest.json', '出发前 Wi-Fi 打开一次即缓存全站资源与局部瓦片', '雪山、高原、海岛无信号环境飞行模式照常查日程'] },
+      { stage: '行后 · 纪念闭环', title: '一键生成「旅行记忆画报」', col: C.purple, icon: '✦',
+        pts: ['行程结束自动切换复盘模式，汇总城市轨迹地图', '整合旅伴打卡精选照 + 人均实付 AA 总账单', '一键导出 9:16 高清长图发朋友圈，告别用完即弃'] }
+    ];
+    pillars.forEach((p, i) => {
+      const a = easeOutCubic(prog(lt, 0.3 + i * 0.9, 0.75));
+      const x = 64 + i * 394;
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(0, (1 - a) * 26);
+      fillCard(x, 198, 366, 412, 18, C.card, p.col + '66', 1.5);
+      ctx.fillStyle = p.col + '22'; ctx.beginPath(); ctx.arc(x + 54, 252, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = p.col; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = '700 22px ' + FONT; ctx.fillStyle = p.col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(p.icon, x + 54, 253);
+      pill(x + 96, 238, p.stage, p.col + '24', p.col, p.col + '55', 12);
+      ctx.font = '700 22px ' + FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(p.title, x + 28, 302);
+      ctx.fillStyle = p.col; ctx.fillRect(x + 28, 338, 42, 3);
+      p.pts.forEach((pt, pi) => {
+        const py = 362 + pi * 74;
+        fillCard(x + 24, py, 318, 62, 10, 'rgba(255,255,255,0.045)', 'rgba(255,255,255,0.08)', 1);
+        drawWrapText(pt, x + 38, py + 11, 290, 20, C.text2, '400 13.5px ' + FONT);
+      });
+      ctx.restore();
+    });
+  }
+
+  function drawScene7(lt) {
+    drawSlideHeader(7, '三阶段迭代路线图 & 量化验收门禁（Roadmap）', '小步快跑、每版直击真实旅游痛点，确保立即落地见效', lt);
+    const phases = [
+      { ver: 'V2.0 · 止血闭环', time: '第 1 阶段（优先落地）', col: C.coral, barX: 0, barW: 0.34,
+        scope: 'P0 全部：交互清单 + 抢票 .ics + 精准导航与地图护栏 + 语义重构 + 无遮挡部署 + 离线内联 Leaflet',
+        dod: ['390×844 零遮挡', '100% 精准导航命中', '清单勾选持久化', '单文件断网可读'] },
+      { ver: 'V2.5 · 结伴神器 & 引擎升级', time: '第 2 阶段（核心跃迁）', col: C.teal, barX: 0.31, barW: 0.42,
+        scope: 'P1 全部（A/B 切换 · AA 记账 · 凭证夹 · 实时入口）+ P2 全部（旗舰模板化 · 采信管线 · validate.py）',
+        dod: ['旗舰交付提速 ≥50%', 'A/B 联动时间轴+地图', 'AA 3步出最简转账', '自动质检 0 报错'] },
+      { ver: 'V3.0 · 全周期智能旅伴', time: '第 3 阶段（长期演进）', col: C.gold, barX: 0.68, barW: 0.32,
+        scope: 'P3 全部：URL 状态快照轻协同 + PWA 弱网缓存 + 行后一键生成 9:16 旅行记忆复盘画报',
+        dod: ['飞行模式完整可读', '链接合并零冲突', '一键导出复盘长图', '行前-行中-行后闭环'] }
+    ];
+    const gx = 64, gw = 1152;
+    fillCard(gx, 178, gw, 32, 8, 'rgba(255,255,255,0.04)', 'rgba(255,255,255,0.08)', 1);
+    ['NOW · V2.0 止血', 'MID · V2.5 结伴 + 标准化', 'NEXT · V3.0 智能旅伴'].forEach((lbl, i) => {
+      ctx.font = '600 12px ' + FONT; ctx.fillStyle = C.text2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(lbl, gx + gw * (0.17 + i * 0.33), 194);
+    });
+    phases.forEach((ph, i) => {
+      const a = easeOutCubic(prog(lt, 0.35 + i * 0.9, 0.75));
+      const y = 226 + i * 136;
+      ctx.save(); ctx.globalAlpha = a;
+      fillCard(gx, y, gw, 122, 14, C.card, ph.col + '55', 1.3);
+      const bw = gw * ph.barW * easeOutCubic(prog(lt, 0.55 + i * 0.9, 0.9));
+      fillCard(gx + gw * ph.barX, y, Math.max(8, bw), 6, 3, ph.col);
+      ctx.font = '700 20px ' + FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(ph.ver, gx + 22, y + 18);
+      pill(gx + 318, y + 16, ph.time, ph.col + '24', ph.col, ph.col + '55', 11);
+      ctx.font = '400 14px ' + FONT; ctx.fillStyle = C.text2; ctx.fillText(ph.scope, gx + 22, y + 52);
+      let dx = gx + 22;
+      ph.dod.forEach(d => {
+        const w = pill(dx, y + 82, '✓ ' + d, 'rgba(255,255,255,0.07)', '#E6F5F7', 'rgba(255,255,255,0.14)', 12);
+        dx += w + 10;
+      });
+      ctx.restore();
+    });
+  }
+
+  const RENDERERS = [drawScene0, drawScene1, drawScene2, drawScene3, drawScene4, drawScene5, drawScene6, drawScene7];
+
+  let curTime = 0, playing = true, speed = 1.0, voiceOn = false, lastChapterIdx = -1, lastFrameTs = performance.now();
+
+  function getChapterAt(t) {
+    for (let i = CHAPTERS.length - 1; i >= 0; i--) { if (t >= CHAPTERS[i].start) return CHAPTERS[i]; }
+    return CHAPTERS[0];
+  }
+  function speakChapter(ch) {
+    if (!voiceOn || typeof speechSynthesis === 'undefined') return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(ch.voice);
+      u.lang = 'zh-CN'; u.rate = clamp(speed * 1.05, 0.8, 1.8);
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function stopVoice() { if (typeof speechSynthesis !== 'undefined') { try { speechSynthesis.cancel(); } catch (e) {} } }
+  function fmt(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+  function renderFrame(t) {
+    const ch = getChapterAt(t);
+    const localT = clamp(t - ch.start, 0, ch.dur);
+    drawBackdrop(t); RENDERERS[ch.id](localT); drawSubtitleBar(ch, localT, t);
+  }
+
+  const track = document.getElementById('track');
+  const trackFill = document.getElementById('track-fill');
+  const trackThumb = document.getElementById('track-thumb');
+  const timecode = document.getElementById('timecode');
+  const btnPlay = document.getElementById('btn-play');
+  const btnRestart = document.getElementById('btn-restart');
+  const btnSpeed = document.getElementById('btn-speed');
+  const btnVoice = document.getElementById('btn-voice');
+  const btnExport = document.getElementById('btn-export');
+  const btnFull = document.getElementById('btn-full');
+  const recBadge = document.getElementById('rec-badge');
+  const recText = document.getElementById('rec-text');
+  const btnCancelRec = document.getElementById('btn-cancel-rec');
+  const statusMsg = document.getElementById('status-msg');
+  const chaptersEl = document.getElementById('chapters');
+
+  CHAPTERS.forEach((c, idx) => {
+    if (idx > 0) {
+      const tick = document.createElement('div');
+      tick.className = 'tick'; tick.style.left = (c.start / TOTAL_DUR * 100) + '%';
+      track.appendChild(tick);
+    }
+    const b = document.createElement('button');
+    b.className = 'ch-pill' + (idx === 0 ? ' active' : '');
+    b.textContent = c.label;
+    b.addEventListener('click', () => jumpTo(c.start + 0.01));
+    chaptersEl.appendChild(b);
+  });
+
+  function syncUI() {
+    const pct = clamp(curTime / TOTAL_DUR * 100, 0, 100);
+    trackFill.style.width = pct + '%'; trackThumb.style.left = pct + '%';
+    timecode.textContent = fmt(curTime) + ' / ' + fmt(TOTAL_DUR);
+    btnPlay.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+    btnPlay.classList.toggle('active', playing);
+    const ch = getChapterAt(curTime);
+    if (ch.id !== lastChapterIdx) {
+      lastChapterIdx = ch.id;
+      document.querySelectorAll('.ch-pill').forEach((el, i) => el.classList.toggle('active', i === ch.id));
+      if (playing && voiceOn && !exporting) speakChapter(ch);
+    }
+  }
+  function jumpTo(t) { curTime = clamp(t, 0, TOTAL_DUR - 0.05); lastChapterIdx = -1; renderFrame(curTime); syncUI(); }
+  function togglePlay() {
+    if (exporting) return;
+    if (!playing && curTime >= TOTAL_DUR - 0.1) curTime = 0;
+    playing = !playing;
+    if (!playing) stopVoice(); else lastChapterIdx = -1;
+    syncUI();
+  }
+
+  btnPlay.addEventListener('click', togglePlay);
+  canvas.addEventListener('click', togglePlay);
+  btnRestart.addEventListener('click', () => { if (!exporting) { playing = true; jumpTo(0); } });
+
+  const SPEEDS = [0.75, 1.0, 1.25, 1.5];
+  btnSpeed.addEventListener('click', () => {
+    if (exporting) return;
+    speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+    btnSpeed.textContent = '倍速 ' + speed.toFixed(2).replace(/0$/, '') + 'x';
+  });
+  btnVoice.addEventListener('click', () => {
+    voiceOn = !voiceOn;
+    btnVoice.textContent = voiceOn ? '🔊 语音解说：开' : '🔇 语音解说：关';
+    btnVoice.classList.toggle('active', voiceOn);
+    if (voiceOn && playing) speakChapter(getChapterAt(curTime)); else stopVoice();
+  });
+  btnFull.addEventListener('click', () => {
+    const el = document.getElementById('stage-wrap');
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (el.requestFullscreen) el.requestFullscreen();
+  });
+
+  let dragging = false;
+  function scrubFromEvent(e) {
+    const rect = track.getBoundingClientRect();
+    jumpTo(clamp((e.clientX - rect.left) / rect.width, 0, 1) * TOTAL_DUR);
+  }
+  track.addEventListener('mousedown', e => { if (!exporting) { dragging = true; scrubFromEvent(e); } });
+  window.addEventListener('mousemove', e => { if (dragging) scrubFromEvent(e); });
+  window.addEventListener('mouseup', () => { dragging = false; });
+
+  document.addEventListener('keydown', e => {
+    if (exporting) return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (e.code === 'ArrowRight') { jumpTo(CHAPTERS[Math.min(CHAPTERS.length - 1, getChapterAt(curTime).id + 1)].start + 0.01); }
+    else if (e.code === 'ArrowLeft') { jumpTo(CHAPTERS[Math.max(0, getChapterAt(curTime).id - 1)].start + 0.01); }
+  });
+
+  let exporting = false, recorder = null, recChunks = [];
+  function finishExport(cancelled) {
+    exporting = false;
+    recBadge.classList.remove('show');
+    btnExport.classList.remove('recording');
+    btnExport.textContent = '⬇ 导出视频 (.webm)';
+    if (cancelled) statusMsg.textContent = '已取消视频录制';
+  }
+  btnExport.addEventListener('click', () => {
+    if (exporting) return;
+    if (typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+      statusMsg.textContent = '当前环境不支持直接录制，请用 Chrome / Edge 打开本文件导出 .webm 视频';
+      return;
+    }
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+      ? 'video/webm;codecs=vp9'
+      : (MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm');
+    try {
+      stopVoice();
+      const stream = canvas.captureStream(30);
+      recChunks = [];
+      recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4500000 });
+      recorder.ondataavailable = e => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
+      recorder.onstop = () => {
+        if (!exporting) return;
+        const blob = new Blob(recChunks, { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'travel-h5-skill-upgrade-demo.webm';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        finishExport(false);
+        statusMsg.textContent = '✓ 视频已导出：travel-h5-skill-upgrade-demo.webm（1280×720 30fps）';
+      };
+      exporting = true; speed = 1.0; btnSpeed.textContent = '倍速 1.0x';
+      curTime = 0; playing = true; lastChapterIdx = -1;
+      recBadge.classList.add('show'); btnExport.classList.add('recording');
+      btnExport.textContent = '● 录制导出中...';
+      statusMsg.textContent = '正在以 1280×720 30fps 录制完整演示视频（约 100 秒），请保持标签页在前台...';
+      recorder.start(250);
+    } catch (err) {
+      finishExport(true);
+      statusMsg.textContent = '导出初始化失败：' + err.message;
+    }
+  });
+  btnCancelRec.addEventListener('click', () => {
+    if (!exporting) return;
+    exporting = false;
+    try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch (e) {}
+    finishExport(true);
+  });
+
+  function loop(now) {
+    const dt = Math.min(0.1, (now - lastFrameTs) / 1000);
+    lastFrameTs = now;
+    if (playing) {
+      curTime += dt * (exporting ? 1.0 : speed);
+      if (curTime >= TOTAL_DUR) {
+        curTime = TOTAL_DUR; playing = false;
+        if (exporting && recorder && recorder.state !== 'inactive') recorder.stop();
+      }
+    }
+    renderFrame(curTime); syncUI();
+    if (exporting) recText.textContent = '正在录制视频 ' + Math.min(100, Math.round(curTime / TOTAL_DUR * 100)) + '%';
+    requestAnimationFrame(loop);
+  }
+  renderFrame(0); syncUI(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

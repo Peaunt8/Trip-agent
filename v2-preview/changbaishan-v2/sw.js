@@ -1,5 +1,5 @@
 /* Travel Agent Suite — Lightweight PWA Service Worker (Offline Resilience) */
-const CACHE_VER = 'travel-h5-core-v2';
+const CACHE_VER = 'travel-h5-core-v3';
 const TILE_CACHE = 'travel-h5-tiles-v1';
 const CORE_ASSETS = [
   './',

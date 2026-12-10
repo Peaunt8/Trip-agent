@@ -153,7 +153,7 @@
     ]
   );
   var STATE = Object.assign({
-    checked: {}, owners: {}, tickets: {}, dayPlan: {}, choices: {},
+    checked: {}, owners: {}, tickets: {}, dayPlan: {}, choices: {}, visited: {},
     vault: defaultVault
   }, loadStore());
 
@@ -361,59 +361,75 @@
     return -1;
   }
 
+  var liveWeatherData = null;
+
   function renderWeatherData(wx) {
-    var panel = document.getElementById('weather-panel');
     var chip = document.getElementById('hero-weather');
     var chipTxt = document.getElementById('hero-weather-txt');
-    if (!wx || !wx.current || !panel) return false;
+    if (!wx || !wx.current) return false;
+    liveWeatherData = wx;
 
     var curT = Math.round(wx.current.temperature_2m);
-    var curW = Math.round(wx.current.wind_speed_10m || 0);
     var curLbl = wmoLabel(wx.current.weather_code);
     if (chip && chipTxt) {
       chip.classList.add('live');
       chipTxt.textContent = '实时 ' + curT + '°C · ' + curLbl;
     }
-
-    var daily = wx.daily || {};
-    var times = daily.time || [];
-    var tmax = daily.temperature_2m_max || [];
-    var tmin = daily.temperature_2m_min || [];
-    var wmax = daily.wind_speed_10m_max || [];
-    var wcode = daily.weather_code || [];
-
-    var highWind = curW >= 35 || (wmax.length > 0 && wmax[0] >= 35) || (wmax.length > 1 && wmax[1] >= 35);
-    var heavySnow = [73, 75, 85, 86].indexOf(Number(wx.current.weather_code)) >= 0 ||
-      wcode.slice(0, 2).some(function (c) { return [73, 75, 85, 86].indexOf(Number(c)) >= 0; });
-    var altDi = findFirstAltDayIndex();
-
-    var warnHtml = '';
-    if (highWind || heavySnow) {
-      var reason = highWind ? ('风速可达 ' + Math.max(curW, Math.round(wmax[0] || 0), Math.round(wmax[1] || 0)) + ' km/h') : '近期有中到大雪';
-      warnHtml = '<div class="wx-warn"><span>大风/强雪提示：' + esc(reason) + '，高海拔或户外景点易临时关闭。</span>' +
-        (altDi >= 0 ? '<button type="button" data-wx-alt="' + altDi + '">一键切 D' + altDi + ' 兜底预案</button>' : '') +
-      '</div>';
-    }
-
-    var daysHtml = times.slice(0, 5).map(function (dt, idx) {
-      var shortDt = String(dt).slice(5).replace('-', '/');
-      var lo = Math.round(tmin[idx] != null ? tmin[idx] : curT);
-      var hi = Math.round(tmax[idx] != null ? tmax[idx] : curT);
-      return '<div class="wx-d"><b>' + esc(shortDt) + '</b><div>' + esc(wmoLabel(wcode[idx])) + '</div><div>' + lo + '~' + hi + '°</div></div>';
-    }).join('');
-
-    panel.innerHTML =
-      '<div class="wx-card">' +
-        '<div class="wx-head">' +
-          '<span class="wx-now">实况 ' + curT + '°C · ' + esc(curLbl) + ' · 风速 ' + curW + ' km/h</span>' +
-          '<span class="wx-src">Open-Meteo 免 Key 实时</span>' +
-        '</div>' +
-        (daysHtml ? '<div class="wx-days">' + daysHtml + '</div>' : '') +
-        warnHtml +
-      '</div>';
-
-    if (highWind || heavySnow) panel.classList.remove('hidden');
     return true;
+  }
+
+  function openWeatherSheet() {
+    var body = document.getElementById('sheet-body');
+    if (!body) return;
+    if (!liveWeatherData || !liveWeatherData.current) {
+      body.innerHTML =
+        '<div class="sheet-head"><div class="sheet-ico" style="background:rgba(10,74,87,.12);color:var(--c-primary)">' + icon('sun') + '</div>' +
+          '<div><h3>目的地天气参考</h3><p>' + esc(META.weatherTag || '离线模式 · 联网后自动更新实时气温') + '</p></div>' +
+          '<button class="sheet-x" type="button" aria-label="关闭">' + icon('x') + '</button></div>' +
+        '<div class="sheet-box"><div class="srow"><span>说明</span><b>当前处于离线或正在拉取 Open-Meteo 实时天气，联网打开线上链接即可查看未来 5 日预报与大风/强雪预警。</b></div></div>';
+    } else {
+      var wx = liveWeatherData;
+      var curT = Math.round(wx.current.temperature_2m);
+      var curW = Math.round(wx.current.wind_speed_10m || 0);
+      var curLbl = wmoLabel(wx.current.weather_code);
+      var daily = wx.daily || {};
+      var times = daily.time || [];
+      var tmax = daily.temperature_2m_max || [];
+      var tmin = daily.temperature_2m_min || [];
+      var wmax = daily.wind_speed_10m_max || [];
+      var wcode = daily.weather_code || [];
+
+      var highWind = curW >= 35 || (wmax.length > 0 && wmax[0] >= 35) || (wmax.length > 1 && wmax[1] >= 35);
+      var heavySnow = [73, 75, 85, 86].indexOf(Number(wx.current.weather_code)) >= 0 ||
+        wcode.slice(0, 2).some(function (c) { return [73, 75, 85, 86].indexOf(Number(c)) >= 0; });
+      var altDi = findFirstAltDayIndex();
+
+      var warnHtml = '';
+      if (highWind || heavySnow) {
+        var reason = highWind ? ('风速可达 ' + Math.max(curW, Math.round(wmax[0] || 0), Math.round(wmax[1] || 0)) + ' km/h') : '近期有中到大雪';
+        warnHtml = '<div class="wx-warn"><span>大风/强雪提示：' + esc(reason) + '，高海拔或户外景点易临时关闭。</span>' +
+          (altDi >= 0 ? '<button type="button" data-wx-alt="' + altDi + '">一键切 D' + altDi + ' 兜底预案</button>' : '') +
+        '</div>';
+      }
+
+      var daysHtml = times.slice(0, 5).map(function (dt, idx) {
+        var shortDt = String(dt).slice(5).replace('-', '/');
+        var lo = Math.round(tmin[idx] != null ? tmin[idx] : curT);
+        var hi = Math.round(tmax[idx] != null ? tmax[idx] : curT);
+        return '<div class="wx-d"><b>' + esc(shortDt) + '</b><div>' + esc(wmoLabel(wcode[idx])) + '</div><div>' + lo + '~' + hi + '°</div></div>';
+      }).join('');
+
+      body.innerHTML =
+        '<div class="sheet-head"><div class="sheet-ico" style="background:rgba(10,74,87,.12);color:var(--c-primary)">' + icon('sun') + '</div>' +
+          '<div><h3>实况 ' + curT + '°C · ' + esc(curLbl) + '</h3><p>风速 ' + curW + ' km/h · Open-Meteo 免 Key 实时</p></div>' +
+          '<button class="sheet-x" type="button" aria-label="关闭">' + icon('x') + '</button></div>' +
+        (daysHtml ? '<div class="sheet-box"><div class="wx-days">' + daysHtml + '</div></div>' : '') +
+        (warnHtml || '<div class="sheet-box"><div class="srow"><span>出行建议</span><b>近期风雪整体平稳，可按主线行程游玩；高海拔地区仍建议备好防风保暖层。</b></div></div>');
+    }
+    document.getElementById('sheet-mask').classList.add('show');
+    document.getElementById('sheet').classList.add('show');
+    document.body.classList.add('locked');
+    sheetOpen = true;
   }
 
   function fetchLiveWeather() {
@@ -540,25 +556,99 @@
       '<button class="rgo" data-page="page-map">在地图上看每天的点位 →</button></details>';
   }
 
+  var tripDayFilter = 'all';
+
+  function renderNextBar() {
+    var host = document.getElementById('next-bar-host');
+    if (!host) return;
+    var dates = META.dates || [];
+    var now = new Date();
+    var pad = function (n) { return n < 10 ? '0' + n : String(n); };
+    var todayStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    var curHm = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    var todayIdx = dates.indexOf(todayStr);
+
+    if (todayIdx >= 0 && DAYS[todayIdx]) {
+      var items = getActiveDayItems(todayIdx);
+      var isAlt = !!(DAYS[todayIdx].altPlan && STATE.dayPlan[todayIdx] === 'alt');
+      var nextItem = null;
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        var vKey = todayIdx + ':' + (isAlt ? 'alt:' : '') + (it.placeId || i) + ':' + (it.time || i);
+        if (!STATE.visited[vKey] && (String(it.time || '') >= curHm || !nextItem)) {
+          nextItem = it;
+          if (String(it.time || '') >= curHm) break;
+        }
+      }
+      if (nextItem) {
+        var p = PLACE_MAP[nextItem.placeId] || {};
+        host.innerHTML = '<div class="next-bar" data-next-act="stop" data-di="' + todayIdx + '" data-pid="' + esc(nextItem.placeId || '') + '" data-title="' + esc(nextItem.title || p.name || '') + '">' +
+          '<div class="next-bar-l"><b>今日 D' + todayIdx + '</b><span>下一站：' + esc(nextItem.time + ' ' + (nextItem.title || p.name || '')) + '</span></div>' +
+          '<span class="next-bar-r">去导航 ›</span></div>';
+        return;
+      }
+    }
+
+    if (dates.length) {
+      var startParts = String(dates[0]).split('-');
+      if (startParts.length === 3) {
+        var startDay = new Date(+startParts[0], +startParts[1] - 1, +startParts[2]);
+        var todayDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        var daysLeft = Math.round((startDay.getTime() - todayDay.getTime()) / 86400000);
+        if (daysLeft > 0) {
+          var nextTk = null, bestTs = Infinity;
+          (TICKET.secs || []).forEach(function (s) {
+            (s.rows || []).forEach(function (r) {
+              var total = r.total || META.teamSize || 2;
+              var cur = STATE.tickets[r.id] || 0;
+              if (r.booked || cur >= total || !r.deadline) return;
+              var ts = new Date(r.deadline).getTime();
+              if (!isNaN(ts) && ts > now.getTime() - 7200000 && ts < bestTs) {
+                bestTs = ts;
+                nextTk = r;
+              }
+            });
+          });
+          if (nextTk) {
+            host.innerHTML = '<div class="next-bar" data-next-act="ticket">' +
+              '<div class="next-bar-l"><b>距出发 ' + daysLeft + ' 天</b><span>下一步：' + esc(nextTk.t + ' · ' + nextTk.title) + '</span></div>' +
+              '<span class="next-bar-r">去抢票 ›</span></div>';
+            return;
+          }
+          var rows = allGearRows();
+          var todoN = rows.filter(function (r) { return !STATE.checked[r.id]; }).length;
+          host.innerHTML = '<div class="next-bar" data-next-act="gear">' +
+            '<div class="next-bar-l"><b>距出发 ' + daysLeft + ' 天</b><span>出发清单还有 ' + todoN + ' 项待核对</span></div>' +
+            '<span class="next-bar-r">去清单 ›</span></div>';
+          return;
+        }
+      }
+    }
+    host.innerHTML = '';
+  }
+
   function renderDay(day, di) {
     var items = getActiveDayItems(di);
     var isAlt = !!(day.altPlan && STATE.dayPlan[di] === 'alt');
     var switcher = day.altPlan ? (
       '<div class="seg" data-day-switch="' + di + '">' +
-        '<button class="seg-btn' + (!isAlt ? ' active' : '') + '" data-mode="main">' + esc(day.mainLabel || '主线方案') + '</button>' +
-        '<button class="seg-btn' + (isAlt ? ' alt-on' : '') + '" data-mode="alt">' + esc(day.altPlan.label || '兜底预案') + '</button>' +
+        '<button class="seg-btn' + (!isAlt ? ' active' : '') + '" type="button" data-mode="main">' + esc(day.mainLabel || '主线方案') + '</button>' +
+        '<button class="seg-btn' + (isAlt ? ' alt-on' : '') + '" type="button" data-mode="alt">' + esc(day.altPlan.label || '兜底预案') + '</button>' +
       '</div>'
     ) : '';
 
-    var cards = items.map(function (it) {
+    var cards = items.map(function (it, idx) {
       var place = PLACE_MAP[it.placeId] || {};
       var cat = CATEGORIES[place.cat] || CATEGORIES.start;
       var desc = it.note || place.desc || '';
+      var vKey = di + ':' + (isAlt ? 'alt:' : '') + (it.placeId || idx) + ':' + (it.time || idx);
+      var isVisited = !!STATE.visited[vKey];
+      var hasSheet = !!(it.placeId && PLACE_MAP[it.placeId]);
       var choiceBar = '';
       if (it._groupItems && it._groupItems.length > 1) {
         choiceBar = '<div class="choice-bar" data-group="' + esc(it.choiceGroup) + '">' +
           it._groupItems.map(function (g, gi) {
-            return '<button class="' + (gi === it._pick ? 'active' : '') + '" data-gi="' + gi + '">' + esc(g.choiceLabel || g.title) + '</button>';
+            return '<button type="button" class="' + (gi === it._pick ? 'active' : '') + '" data-gi="' + gi + '">' + esc(g.choiceLabel || g.title) + '</button>';
           }).join('') + '</div>';
       }
       var facts = '';
@@ -571,16 +661,19 @@
       }
       var addr = (!it.hideAddr && place.addr) ? (
         '<div class="addr"><span class="lbl">地址</span>' +
-        '<span class="txt" data-sheet="' + esc(it.placeId) + '" data-title="' + esc(it.title) + '">' + esc(place.addr) + '</span>' +
-        '<button class="copy" data-copy="' + esc(place.navKeyword || place.addr) + '">复制</button></div>'
+        '<span class="txt">' + esc(place.addr) + '</span>' +
+        '<button class="copy" type="button" data-copy="' + esc(place.navKeyword || place.addr) + '">复制</button></div>'
       ) : '';
-      var jumpBtn = place.geo ? '<button class="pin-jump" data-jump-day="' + di + '" data-jump-place="' + esc(it.placeId) + '" aria-label="在地图查看" title="在地图中定位">' + icon('pin') + '</button>' : '';
+      var checkBtn = '<button class="icon-btn' + (isVisited ? ' done-on' : '') + '" type="button" data-visit="' + esc(vKey) + '" aria-label="打卡完成" title="' + (isVisited ? '取消已完成' : '标记已打卡') + '">' + icon('check') + '</button>';
+      var jumpBtn = place.geo ? '<button class="icon-btn" type="button" data-jump-day="' + di + '" data-jump-place="' + esc(it.placeId) + '" aria-label="在地图查看" title="在地图中定位">' + icon('pin') + '</button>' : '';
       return '<div class="item">' +
         '<div class="t">' + esc(it.time) + '</div>' +
         '<div class="rail"><span class="node" style="background:' + (it.warn ? '#B4531F' : cat.color) + '"></span></div>' +
-        '<div class="card' + (it.warn ? ' warn' : '') + '">' +
+        '<div class="card' + (it.warn ? ' warn' : '') + (hasSheet ? ' clickable' : '') + (isVisited ? ' visited' : '') + '"' +
+          (hasSheet ? ' data-sheet="' + esc(it.placeId) + '" data-title="' + esc(it.title || place.name) + '"' : '') + '>' +
           choiceBar +
-          '<div class="card-head"><div class="card-title">' + (it.warn ? icon('alert') : cat.icon) + '<span>' + esc(it.title || place.name) + '</span></div>' + jumpBtn + '</div>' +
+          '<div class="card-head"><div class="card-title">' + (it.warn ? icon('alert') : cat.icon) + '<span>' + esc(it.title || place.name) + '</span></div>' +
+          '<div class="card-tools">' + checkBtn + jumpBtn + '</div></div>' +
           (desc ? '<div class="desc">' + esc(desc) + '</div>' : '') +
           (facts ? '<div class="facts">' + facts + '</div>' : '') +
           addr +
@@ -606,6 +699,18 @@
   function renderTrip() {
     var html = '';
     var cmpAfter = (COMPARE && typeof COMPARE.afterDay === 'number') ? COMPARE.afterDay : (DAYS.length > 2 ? 2 : DAYS.length - 1);
+    if (tripDayFilter !== 'all') {
+      var di = Number(tripDayFilter);
+      if (DAYS[di]) {
+        html += renderDay(DAYS[di], di);
+        if (COMPARE && di === cmpAfter) html += renderCompare(COMPARE);
+        html += '<div class="day-pager">' +
+          (di > 0 ? '<button type="button" data-day-nav="' + (di - 1) + '">‹ 上一天 (D' + (di - 1) + ')</button>' : '<button type="button" data-day-nav="all">查看全程</button>') +
+          (di < DAYS.length - 1 ? '<button type="button" data-day-nav="' + (di + 1) + '">下一天 (D' + (di + 1) + ') ›</button>' : '<button type="button" data-day-nav="all">返回全程</button>') +
+        '</div>';
+        return html;
+      }
+    }
     DAYS.forEach(function (day, di) {
       html += renderDay(day, di);
       if (COMPARE && di === cmpAfter) html += renderCompare(COMPARE);
@@ -615,11 +720,11 @@
 
   function renderDayTabs() {
     var dates = META.dates || [];
-    var tabs = ['<button class="tab active" data-target="top"><span class="d">全程</span><span class="dt">' + DAYS.length + ' 天</span></button>'];
+    var tabs = ['<button class="tab' + (tripDayFilter === 'all' ? ' active' : '') + '" type="button" data-day-filter="all"><span class="d">全程</span><span class="dt">' + DAYS.length + ' 天</span></button>'];
     DAYS.forEach(function (d, i) {
       var shortDt = dates[i] ? dates[i].slice(5).replace(/^0/, '').replace('-0', '/').replace('-', '/') : String(d.date || '').split(' ')[0];
       var shortNum = String(d.num || ('D' + i)).replace(/Day\s*/i, 'D');
-      tabs.push('<button class="tab" data-target="day-' + i + '"><span class="d">' + esc(shortNum) + '</span><span class="dt">' + esc(shortDt) + '</span></button>');
+      tabs.push('<button class="tab' + (tripDayFilter === String(i) ? ' active' : '') + '" type="button" data-day-filter="' + i + '"><span class="d">' + esc(shortNum) + '</span><span class="dt">' + esc(shortDt) + '</span></button>');
     });
     return tabs.join('');
   }
@@ -695,8 +800,8 @@
         }).join('') + '</div>' : '';
         var nl = navLabels();
         var mapLink = r.mapKw ? '<a class="tk-link" target="_blank" rel="noopener" href="' + buildNavUrl({ name: r.mapKw, navKeyword: r.mapKw }, nl.primaryKey) + '">' + nl.previewName + '</a>' : '';
-        var buyLink = r.buyUrl ? '<a class="tk-link" target="_blank" rel="noopener" href="' + esc(r.buyUrl) + '">' + esc(r.buyLabel || '直达购票 →') + '</a>' : '';
-        var miniBtn = r.miniApp ? '<button class="ics-btn" type="button" data-copy-mini="' + esc(r.miniApp) + '">复制小程序「' + esc(r.miniApp) + '」</button>' : '';
+        var buyLink = r.buyUrl ? '<a class="tk-link solid" target="_blank" rel="noopener" href="' + esc(r.buyUrl) + '">' + esc(r.buyLabel || '直达购票 →') + '</a>' : '';
+        var miniBtn = r.miniApp ? '<button class="ics-btn' + (!r.buyUrl ? ' solid' : '') + '" type="button" data-copy-mini="' + esc(r.miniApp) + '">复制小程序「' + esc(r.miniApp) + '」</button>' : '';
         var icsBtn = r.deadline ? '<button class="ics-btn" data-ics="' + esc(r.id) + '">' + icon('calendar') + '<span>+ 日历提醒</span></button>' : '';
         var statusBadge = r.booked ? '<span class="badge ok">已预订</span>' : (done ? '<span class="badge ok">已全部搞定</span>' : deadlineBadge(r.deadline));
         html += '<div class="tk-card' + (r.pick ? ' pick' : '') + ((done || r.booked) ? ' done' : '') + '">' +
@@ -1071,12 +1176,18 @@
 
   function applyClamp() {
     document.querySelectorAll('#trip-body .desc').forEach(function (d) {
+      var txt = (d.textContent || '').trim();
+      if (txt.length <= 52) { d.classList.remove('clamp'); return; }
       d.classList.add('clamp');
-      if (d.scrollHeight - d.clientHeight > 2) {
+      if (d.scrollHeight - d.clientHeight > 14) {
         var btn = document.createElement('button');
-        btn.className = 'more'; btn.textContent = '展开';
+        btn.type = 'button';
+        btn.className = 'more';
+        btn.textContent = '展开全文 ▾';
         d.parentNode.insertBefore(btn, d.nextSibling);
-      } else d.classList.remove('clamp');
+      } else {
+        d.classList.remove('clamp');
+      }
     });
   }
 
@@ -1091,6 +1202,12 @@
     PAGES.forEach(function (p) { document.getElementById(p.el).classList.toggle('hidden', p.el !== elId); });
     document.querySelectorAll('#tabbar .item').forEach(function (it) { it.classList.toggle('active', it.getAttribute('data-page') === elId); });
     document.body.classList.toggle('subpage', elId !== 'page-trip');
+    var targetEl = document.getElementById(elId);
+    if (targetEl) {
+      targetEl.classList.remove('page-anim');
+      void targetEl.offsetWidth;
+      targetEl.classList.add('page-anim');
+    }
     window.scrollTo(0, 0);
     if (elId === 'page-map') {
       buildMap();
@@ -1099,7 +1216,7 @@
     onScroll();
   }
 
-  var heroH = 420, currentDay = -2;
+  var heroH = 260, currentDay = -2;
   function setActiveTab(i) {
     var tabs = document.querySelectorAll('#day-tabs .tab');
     var want = Math.min(tabs.length - 1, i + 1);
@@ -1108,6 +1225,30 @@
     tabs.forEach(function (t, idx) { t.classList.toggle('active', idx === want); });
     if (tabs[want] && tabs[want].scrollIntoView) tabs[want].scrollIntoView({ block: 'nearest', inline: 'center' });
   }
+
+  function selectTripDay(val, shouldScroll) {
+    tripDayFilter = String(val);
+    currentDay = tripDayFilter === 'all' ? 0 : (Number(tripDayFilter) + 1);
+    document.querySelectorAll('#day-tabs .tab').forEach(function (t) {
+      var match = t.getAttribute('data-day-filter') === tripDayFilter;
+      t.classList.toggle('active', match);
+      if (match && t.scrollIntoView) t.scrollIntoView({ block: 'nearest', inline: 'center' });
+    });
+    var body = document.getElementById('trip-body');
+    if (body) {
+      body.innerHTML = renderTrip();
+      body.classList.remove('page-anim');
+      void body.offsetWidth;
+      body.classList.add('page-anim');
+    }
+    applyClamp();
+    if (shouldScroll) {
+      var topY = Math.max(0, heroH - 4);
+      if ((window.scrollY || 0) > topY) window.scrollTo({ top: topY, behavior: 'smooth' });
+    }
+    onScroll();
+  }
+
   function onScroll() {
     var y = window.scrollY || 0, tripEl = document.getElementById('page-trip');
     var tripVis = tripEl && !tripEl.classList.contains('hidden');
@@ -1115,18 +1256,18 @@
     var prog = document.getElementById('progress');
     if (prog) prog.style.width = (max > 0 && tripVis ? Math.min(100, (y / max) * 100) : 0) + '%';
     var dtabs = document.getElementById('day-tabs');
-    if (dtabs) dtabs.classList.toggle('stuck', y > heroH - 56);
+    if (dtabs) dtabs.classList.toggle('stuck', y > heroH - 12);
     var hbg = document.getElementById('hero-bg');
     if (hbg && tripVis && y < heroH + 60) hbg.style.transform = 'translate3d(0,' + Math.round(y * 0.22) + 'px,0)';
-    var cue = document.getElementById('cue'); if (cue) cue.classList.toggle('hide', y > 40);
-    var topBtn = document.getElementById('to-top'); if (topBtn) topBtn.classList.toggle('show', y > 600 && tripVis);
-    if (!tripVis) return;
+    var topBtn = document.getElementById('to-top'); if (topBtn) topBtn.classList.toggle('show', y > 480 && tripVis);
+    if (!tripVis || tripDayFilter !== 'all') return;
     var days = document.querySelectorAll('#trip-body .day'), idx = -1;
     for (var i = 0; i < days.length; i++) if (days[i].getBoundingClientRect().top - 110 <= 0) idx = i;
     setActiveTab(idx);
   }
 
   function rerenderTrip() {
+    renderNextBar();
     document.getElementById('trip-body').innerHTML = renderTrip();
     applyClamp();
     if (mapBuilt) {
@@ -1138,16 +1279,17 @@
   function init() {
     applyTheme();
     renderHero();
+    renderNextBar();
     document.getElementById('day-tabs').innerHTML = renderDayTabs();
     document.getElementById('trip-body').innerHTML = renderTrip();
     document.getElementById('page-ticket').innerHTML = renderTickets();
     document.getElementById('page-gear').innerHTML = renderGear();
     document.getElementById('page-tools').innerHTML = renderTools();
     document.getElementById('tabbar').innerHTML = PAGES.map(function (p, i) {
-      return '<button class="item' + (i === 0 ? ' active' : '') + '" data-page="' + p.el + '">' + icon(p.ic) + '<span>' + p.name + '</span></button>';
+      return '<button class="item' + (i === 0 ? ' active' : '') + '" type="button" data-page="' + p.el + '">' + icon(p.ic) + '<span>' + p.name + '</span></button>';
     }).join('');
     var heroEl = document.querySelector('.hero');
-    heroH = (heroEl && heroEl.offsetHeight) || 420;
+    heroH = (heroEl && heroEl.offsetHeight) || 260;
     applyClamp();
     checkIncomingSync();
     fetchLiveWeather();
@@ -1155,22 +1297,24 @@
 
     var wxChip = document.getElementById('hero-weather');
     if (wxChip) {
-      wxChip.addEventListener('click', function () {
-        var panel = document.getElementById('weather-panel');
-        if (!panel) return;
-        if (!panel.innerHTML) { toast('联网后自动拉取 Open-Meteo 实时天气'); return; }
-        panel.classList.toggle('hidden');
-      });
+      wxChip.addEventListener('click', openWeatherSheet);
     }
-    var wxPanel = document.getElementById('weather-panel');
-    if (wxPanel) {
-      wxPanel.addEventListener('click', function (e) {
-        var btn = e.target.closest('[data-wx-alt]');
-        if (!btn) return;
-        var di = btn.getAttribute('data-wx-alt');
-        STATE.dayPlan[di] = 'alt';
-        saveStore(); rerenderTrip();
-        toast('已按天气预警切至 D' + di + ' 兜底预案，地图路线已同步');
+
+    var nextHost = document.getElementById('next-bar-host');
+    if (nextHost) {
+      nextHost.addEventListener('click', function (e) {
+        var bar = e.target.closest('.next-bar');
+        if (!bar) return;
+        var act = bar.getAttribute('data-next-act');
+        if (act === 'ticket') switchPage('page-ticket');
+        else if (act === 'gear') switchPage('page-gear');
+        else if (act === 'stop') {
+          var di = bar.getAttribute('data-di');
+          var pid = bar.getAttribute('data-pid');
+          var title = bar.getAttribute('data-title');
+          if (di != null) selectTripDay(di, true);
+          if (pid && PLACE_MAP[pid]) openSheet(pid, title);
+        }
       });
     }
 
@@ -1179,14 +1323,24 @@
     });
     document.getElementById('day-tabs').addEventListener('click', function (e) {
       var tab = e.target.closest('.tab'); if (!tab) return;
-      var t = tab.getAttribute('data-target');
-      if (t === 'top') window.scrollTo({ top: Math.max(0, heroH - 52), behavior: 'smooth' });
-      else { var el = document.getElementById(t); if (el) el.scrollIntoView({ behavior: 'smooth' }); }
+      var f = tab.getAttribute('data-day-filter');
+      if (f != null) selectTripDay(f, true);
     });
 
     document.getElementById('trip-body').addEventListener('click', function (e) {
+      var nav = e.target.closest('[data-day-nav]');
+      if (nav) { selectTripDay(nav.getAttribute('data-day-nav'), true); return; }
+      var vis = e.target.closest('[data-visit]');
+      if (vis) {
+        e.stopPropagation();
+        var vk = vis.getAttribute('data-visit');
+        STATE.visited[vk] = !STATE.visited[vk];
+        saveStore(); rerenderTrip();
+        toast(STATE.visited[vk] ? '已打卡完成该节点' : '已取消打卡');
+        return;
+      }
       var jp = e.target.closest('[data-jump-place]');
-      if (jp) { jumpToMapPlace(+jp.getAttribute('data-jump-day'), jp.getAttribute('data-jump-place')); return; }
+      if (jp) { e.stopPropagation(); jumpToMapPlace(+jp.getAttribute('data-jump-day'), jp.getAttribute('data-jump-place')); return; }
       var go = e.target.closest('[data-page]');
       if (go) { switchPage(go.getAttribute('data-page')); return; }
       var seg = e.target.closest('[data-day-switch] .seg-btn');
@@ -1199,19 +1353,22 @@
       }
       var ch = e.target.closest('.choice-bar button');
       if (ch) {
+        e.stopPropagation();
         STATE.choices[ch.parentNode.getAttribute('data-group')] = +ch.getAttribute('data-gi');
         saveStore(); rerenderTrip(); return;
       }
       var more = e.target.closest('.more');
       if (more) {
+        e.stopPropagation();
         var d = more.closest('.card').querySelector('.desc');
         var clamped = d.classList.toggle('clamp');
-        more.textContent = clamped ? '展开' : '收起'; return;
+        more.textContent = clamped ? '展开全文 ▾' : '收起 ▴';
+        return;
       }
       var cp = e.target.closest('.copy');
-      if (cp) { copyText(cp.getAttribute('data-copy'), '已复制精准地址'); return; }
-      var txt = e.target.closest('.addr .txt');
-      if (txt) openSheet(txt.getAttribute('data-sheet'), txt.getAttribute('data-title'));
+      if (cp) { e.stopPropagation(); copyText(cp.getAttribute('data-copy'), '已复制精准地址'); return; }
+      var card = e.target.closest('.card[data-sheet]');
+      if (card) openSheet(card.getAttribute('data-sheet'), card.getAttribute('data-title'));
     });
 
     var lbItems = [], lbIdx = 0;
@@ -1256,6 +1413,7 @@
         (TICKET.secs || []).forEach(function (s) { (s.rows || []).forEach(function (r) { if (r.id === tid && r.total) total = r.total; }); });
         STATE.tickets[tid] = Math.min(total, Math.max(0, (STATE.tickets[tid] || 0) + delta));
         saveStore();
+        renderNextBar();
         document.getElementById('page-ticket').innerHTML = renderTickets();
       }
     });
@@ -1286,6 +1444,7 @@
         var id = tg.getAttribute('data-toggle');
         STATE.checked[id] = !STATE.checked[id];
         saveStore();
+        renderNextBar();
         document.getElementById('page-gear').innerHTML = renderGear();
         return;
       }
@@ -1363,6 +1522,20 @@
     document.getElementById('sheet-mask').addEventListener('click', closeSheet);
     document.getElementById('sheet').addEventListener('click', function (e) {
       if (e.target.closest('.sheet-x')) { closeSheet(); return; }
+      var wxAlt = e.target.closest('[data-wx-alt]');
+      if (wxAlt) {
+        var di = wxAlt.getAttribute('data-wx-alt');
+        STATE.dayPlan[di] = 'alt';
+        saveStore();
+        closeSheet();
+        selectTripDay(String(di), true);
+        if (mapBuilt) {
+          document.getElementById('map-days').innerHTML = renderMapDays();
+          drawMap();
+        }
+        toast('已按天气预警切至 D' + di + ' 兜底预案，地图路线已同步');
+        return;
+      }
       var cp = e.target.closest('[data-copy]');
       if (cp) copyText(cp.getAttribute('data-copy'), '已复制精准地址');
     });
@@ -1415,6 +1588,8 @@
       decodeSyncState: decodeSyncState,
       applySyncPayload: applySyncPayload,
       renderWeatherData: renderWeatherData,
+      openWeatherSheet: openWeatherSheet,
+      selectTripDay: selectTripDay,
       dayPoints: dayPoints,
       getActiveDayItems: getActiveDayItems
     };

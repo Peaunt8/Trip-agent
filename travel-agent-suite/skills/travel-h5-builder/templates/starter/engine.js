@@ -695,18 +695,21 @@
         }).join('') + '</div>' : '';
         var nl = navLabels();
         var mapLink = r.mapKw ? '<a class="tk-link" target="_blank" rel="noopener" href="' + buildNavUrl({ name: r.mapKw, navKeyword: r.mapKw }, nl.primaryKey) + '">' + nl.previewName + '</a>' : '';
+        var buyLink = r.buyUrl ? '<a class="tk-link" target="_blank" rel="noopener" href="' + esc(r.buyUrl) + '">' + esc(r.buyLabel || '直达购票 →') + '</a>' : '';
+        var miniBtn = r.miniApp ? '<button class="ics-btn" type="button" data-copy-mini="' + esc(r.miniApp) + '">复制小程序「' + esc(r.miniApp) + '」</button>' : '';
         var icsBtn = r.deadline ? '<button class="ics-btn" data-ics="' + esc(r.id) + '">' + icon('calendar') + '<span>+ 日历提醒</span></button>' : '';
-        html += '<div class="tk-card' + (r.pick ? ' pick' : '') + (done ? ' done' : '') + '">' +
+        var statusBadge = r.booked ? '<span class="badge ok">已预订</span>' : (done ? '<span class="badge ok">已全部搞定</span>' : deadlineBadge(r.deadline));
+        html += '<div class="tk-card' + (r.pick ? ' pick' : '') + ((done || r.booked) ? ' done' : '') + '">' +
           photoHtml +
           '<div class="tk-top"><span class="tk-time">' + esc(r.t) + ' · ' + esc(r.title) + '</span>' +
-          (done ? '<span class="badge ok">已全部搞定</span>' : deadlineBadge(r.deadline)) + '</div>' +
+          statusBadge + '</div>' +
           tagsHtml +
           '<div class="tk-body">' + r.text + '</div>' +
           '<div class="tk-acts">' +
-            '<div class="tk-btn-group">' + icsBtn + mapLink + '</div>' +
+            '<div class="tk-btn-group">' + buyLink + miniBtn + icsBtn + mapLink + '</div>' +
             '<div class="counter">' +
               '<button data-tk="' + esc(r.id) + '" data-delta="-1" aria-label="减少">-</button>' +
-              '<span>' + cur + ' / ' + total + '</span>' +
+              '<span>' + (r.booked && !STATE.tickets[r.id] ? total : cur) + ' / ' + total + '</span>' +
               '<button data-tk="' + esc(r.id) + '" data-delta="1" aria-label="增加">+</button>' +
             '</div>' +
           '</div></div>';
@@ -1233,6 +1236,8 @@
 
     document.getElementById('page-ticket').addEventListener('click', function (e) {
       if (e.target.closest('[data-share-sync]')) { shareSyncUrl(); return; }
+      var cm = e.target.closest('[data-copy-mini]');
+      if (cm) { copyText(cm.getAttribute('data-copy-mini'), '已复制小程序名，打开微信搜索即可直达购票'); return; }
       var lb = e.target.closest('[data-lb-list]');
       if (lb) {
         try { showLightbox(JSON.parse(decodeURIComponent(lb.getAttribute('data-lb-list'))), +lb.getAttribute('data-lb-i')); } catch (err) {}

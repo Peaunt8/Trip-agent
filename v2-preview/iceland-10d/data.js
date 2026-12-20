@@ -18,7 +18,7 @@ window.TRIP_DATA = {
       "人均 3w+"
     ],
     "heroFootLeft": "ICELAND RING ROAD · ATLANTIC/REYKJAVIK",
-    "theme": "slate",
+    "theme": "glacier",
     "region": "intl",
     "currency": "ISK",
     "timezone": "Atlantic/Reykjavik",

@@ -268,7 +268,7 @@ def main():
     ap.add_argument("target_dir", help="Target directory for the new trip project")
     ap.add_argument("--title", required=True, help="Trip title e.g. '京都赏枫 5 日'")
     ap.add_argument("--trip-id", default="", help="Stable ASCII slug (auto-derived if omitted)")
-    ap.add_argument("--theme", choices=["snow", "coast", "forest", "desert", "slate"], default="snow")
+    ap.add_argument("--theme", choices=["snow", "coast", "forest", "desert", "slate", "glacier"], default="snow")
     ap.add_argument("--region", choices=["cn", "intl"], default="cn")
     ap.add_argument("--days", type=int, default=3, help="Number of trip days (default: 3)")
     ap.add_argument("--team-size", type=int, default=2, help="Traveler count (default: 2)")

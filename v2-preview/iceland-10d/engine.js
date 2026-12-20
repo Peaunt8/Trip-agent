@@ -63,6 +63,12 @@
       primary: '#2F4858', primaryDark: '#1D2E39', accent: '#B8893A', accentSoft: 'rgba(184,137,58,.14)',
       bg: '#F3F4F6', bgA: 'rgba(243,244,246,.86)', text: '#181C22', text2: '#4B525E', text3: '#666E7B',
       border: 'rgba(47,72,88,.09)', line: 'rgba(47,72,88,.16)', themeColor: '#1D2E39'
+    },
+    glacier: {
+      primary: '#114B68', primaryDark: '#0A131A', accent: '#288BC2', accentSoft: 'rgba(56,189,248,.14)',
+      accentLight: '#7DD3FC', accentInk: '#0D5E8A', accentBg: '#F0F7FC', accentBorder: 'rgba(40,139,194,.28)',
+      bg: '#ECF2F6', bgA: 'rgba(236,242,246,.88)', text: '#0E171F', text2: '#3D4F5E', text3: '#64798A',
+      border: 'rgba(14,35,50,.09)', line: 'rgba(17,75,104,.18)', themeColor: '#0A131A'
     }
   };
 
@@ -74,6 +80,10 @@
     r.setProperty('--c-primary-dark', t.primaryDark);
     r.setProperty('--c-accent', t.accent);
     r.setProperty('--c-accent-soft', t.accentSoft);
+    if (t.accentLight) r.setProperty('--c-accent-light', t.accentLight);
+    if (t.accentInk) r.setProperty('--c-accent-ink', t.accentInk);
+    if (t.accentBg) r.setProperty('--c-accent-bg', t.accentBg);
+    if (t.accentBorder) r.setProperty('--c-accent-border', t.accentBorder);
     r.setProperty('--c-bg', t.bg);
     r.setProperty('--c-bg-a', t.bgA);
     r.setProperty('--c-text', t.text);

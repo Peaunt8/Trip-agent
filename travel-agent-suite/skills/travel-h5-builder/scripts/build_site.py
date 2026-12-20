@@ -19,6 +19,7 @@ THEME_COLORS = {
     "forest": "#163830",
     "desert": "#5C2F1A",
     "slate": "#1D2E39",
+    "glacier": "#0A131A",
 }
 
 

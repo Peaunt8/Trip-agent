@@ -32,8 +32,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Runtime cache for map raster tiles (Amap for CN, Carto/OSM for international)
-  if (url.hostname.includes('autonavi.com') || url.hostname.includes('cartocdn.com') || url.hostname.includes('openstreetmap.org')) {
+  // Runtime cache for map raster tiles (Amap for CN, ArcGIS/OSM for international)
+  if (url.hostname.includes('autonavi.com') || url.hostname.includes('arcgisonline.com') || url.hostname.includes('openstreetmap.org')) {
     e.respondWith(
       caches.open(TILE_CACHE).then((cache) =>
         cache.match(req).then((hit) => {

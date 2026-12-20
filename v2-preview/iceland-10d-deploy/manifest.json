@@ -1,0 +1,9 @@
+{
+  "name": "冰岛 10 天环岛路书",
+  "short_name": "冰岛 10 天环岛路书",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#EDF2F4",
+  "theme_color": "#1D2E39",
+  "icons": []
+}

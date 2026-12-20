@@ -129,7 +129,7 @@
       primaryName: 'Google Maps',
       secondaryName: 'Apple Maps',
       previewName: 'Google 看实景',
-      mapAttribution: '底图 © OpenStreetMap · © CARTO'
+      mapAttribution: '底图 © Esri · OpenStreetMap'
     } : {
       primaryKey: 'amap',
       secondaryKey: 'baidu',
@@ -404,11 +404,12 @@
         wcode.slice(0, 2).some(function (c) { return [73, 75, 85, 86].indexOf(Number(c)) >= 0; });
       var altDi = findFirstAltDayIndex();
 
+      var altNum = altDi >= 0 ? String((DAYS[altDi] && DAYS[altDi].num) || ('D' + altDi)).replace(/Day\s*/i, 'D') : '';
       var warnHtml = '';
       if (highWind || heavySnow) {
         var reason = highWind ? ('风速可达 ' + Math.max(curW, Math.round(wmax[0] || 0), Math.round(wmax[1] || 0)) + ' km/h') : '近期有中到大雪';
         warnHtml = '<div class="wx-warn"><span>大风/强雪提示：' + esc(reason) + '，高海拔或户外景点易临时关闭。</span>' +
-          (altDi >= 0 ? '<button type="button" data-wx-alt="' + altDi + '">一键切 D' + altDi + ' 兜底预案</button>' : '') +
+          (altDi >= 0 ? '<button type="button" data-wx-alt="' + altDi + '">一键切 ' + esc(altNum) + ' 兜底预案</button>' : '') +
         '</div>';
       }
 
@@ -683,7 +684,8 @@
     var parts = String(day.date || '').split(' · ');
     var tRange = items.length ? (items[0].time + '–' + items[items.length - 1].time) : '—';
     var keyFocus = isAlt ? (day.altPlan.focus || '兜底预案') : (parts[1] || '按计划');
-    var altBanner = isAlt ? '<div class="alt-banner">' + icon('alert') + '<span>当前为兜底预案，地图页 D' + di + ' 点位已同步切换</span></div>' : '';
+    var dayLabel = String((day && day.num) || ('D' + di)).replace(/Day\s*/i, 'D');
+    var altBanner = isAlt ? '<div class="alt-banner">' + icon('alert') + '<span>当前为兜底预案，地图页 ' + esc(dayLabel) + ' 点位已同步切换</span></div>' : '';
     var chIdx = (di + 1 < 10 ? '0' : '') + (di + 1);
     return '<section class="day" id="day-' + di + '">' +
       '<div class="day-head"><div>' +
@@ -704,9 +706,11 @@
       if (DAYS[di]) {
         html += renderDay(DAYS[di], di);
         if (COMPARE && di === cmpAfter) html += renderCompare(COMPARE);
+        var prevLbl = di > 0 ? String((DAYS[di - 1] && DAYS[di - 1].num) || ('D' + (di - 1))).replace(/Day\s*/i, 'D') : '';
+        var nextLbl = di < DAYS.length - 1 ? String((DAYS[di + 1] && DAYS[di + 1].num) || ('D' + (di + 1))).replace(/Day\s*/i, 'D') : '';
         html += '<div class="day-pager">' +
-          (di > 0 ? '<button type="button" data-day-nav="' + (di - 1) + '">‹ 上一天 (D' + (di - 1) + ')</button>' : '<button type="button" data-day-nav="all">查看全程</button>') +
-          (di < DAYS.length - 1 ? '<button type="button" data-day-nav="' + (di + 1) + '">下一天 (D' + (di + 1) + ') ›</button>' : '<button type="button" data-day-nav="all">返回全程</button>') +
+          (di > 0 ? '<button type="button" data-day-nav="' + (di - 1) + '">‹ 上一天 (' + esc(prevLbl) + ')</button>' : '<button type="button" data-day-nav="all">查看全程</button>') +
+          (di < DAYS.length - 1 ? '<button type="button" data-day-nav="' + (di + 1) + '">下一天 (' + esc(nextLbl) + ') ›</button>' : '<button type="button" data-day-nav="all">返回全程</button>') +
         '</div>';
         return html;
       }
@@ -985,10 +989,10 @@
     var tipEl = document.getElementById('map-tip');
     if (tipEl) tipEl.textContent = '点标记或下方条目精准定位；导航采用精确关键词直达 ' + nl.primaryName + ' / ' + nl.secondaryName + '。' + nl.mapAttribution + '。';
     var tileUrl = IS_INTL
-      ? 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
+      ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'
       : 'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}';
     var tileOpts = IS_INTL
-      ? { subdomains: 'abcd', minZoom: 3, maxNativeZoom: 18, maxZoom: 18 }
+      ? { minZoom: 3, maxNativeZoom: 17, maxZoom: 18 }
       : { subdomains: ['1', '2', '3', '4'], minZoom: 4, maxNativeZoom: 14, maxZoom: 16 };
     L.tileLayer(tileUrl, tileOpts).on('tileload', function () { tileOk++; })
       .on('tileerror', function () {
@@ -1533,7 +1537,8 @@
           document.getElementById('map-days').innerHTML = renderMapDays();
           drawMap();
         }
-        toast('已按天气预警切至 D' + di + ' 兜底预案，地图路线已同步');
+        var altLbl = String((DAYS[di] && DAYS[di].num) || ('D' + di)).replace(/Day\s*/i, 'D');
+        toast('已按天气预警切至 ' + altLbl + ' 兜底预案，地图路线已同步');
         return;
       }
       var cp = e.target.closest('[data-copy]');
